@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:parse": "npx tsx scripts/test-parse-fixtures.ts"
   },
   "dependencies": {
     "idb": "^8.0.3",

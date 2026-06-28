@@ -40,3 +40,9 @@ Append-only log of feature activations.
 | settings | restyled | Profile, categories link, privacy/delete, billing placeholder |
 | categories | restyled | EmptyState, paper tokens, shadow cards |
 | empty + error states | swept | SearchClient tokens, shared EmptyState across screens |
+
+## Make It Payable (2026-06-28)
+
+| Piece | Status | Notes |
+|-------|--------|-------|
+| 1.1 vision parsing | done | Vision-LLM API route, OCR fallback, 10/10 fixture tests |
