@@ -8,7 +8,7 @@ export const FEATURES = {
   search: { active: true, label: "Search & filter" },
   export: { active: true, label: "Export" },
   settings: { active: true, label: "Settings" },
-  onboarding: { active: false, label: "Onboarding" },
+  onboarding: { active: true, label: "Onboarding" },
   // Phase 4 — stays off until everything above is verified
   paywall: { active: false, label: "Billing / paywall" },
   auth: { active: false, label: "Authentication" },
