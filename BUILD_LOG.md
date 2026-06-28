@@ -39,4 +39,4 @@ Append-only log of feature activations.
 | export | restyled | HeroCard, accountant line, preview, PDF disclaimer |
 | settings | restyled | Profile, categories link, privacy/delete, billing placeholder |
 | categories | restyled | EmptyState, paper tokens, shadow cards |
-| empty + error states | swept | SearchClient tokens, auth/paywall stubs, shared EmptyState |
+| empty + error states | swept | SearchClient tokens, shared EmptyState across screens |
