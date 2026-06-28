@@ -2,38 +2,27 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
-import { getAllCategories } from "@/lib/db/entries";
-import {
-  getSettings,
-  saveSettings,
-  type AppSettings,
-  type Theme,
-} from "@/lib/settings";
+import { CategoriesClient } from "@/components/categories/CategoriesClient";
+import { getAllEntries } from "@/lib/db/entries";
+import { resetDb } from "@/lib/db/index";
+import { getSettings, saveSettings } from "@/lib/settings";
+import type { AppSettings } from "@/lib/settings-types";
 
 const CURRENCIES = ["CAD", "USD", "EUR", "GBP"];
 const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
 ];
 
 export function SettingsClient() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
-  const [categories, setCategories] = useState<string[]>([]);
+  const [entryCount, setEntryCount] = useState(0);
+  const [showCategories, setShowCategories] = useState(false);
 
   useEffect(() => {
-    Promise.all([getSettings(), getAllCategories()]).then(([s, cats]) => {
+    Promise.all([getSettings(), getAllEntries()]).then(([s, entries]) => {
       setSettings(s);
-      setCategories(cats.map((c) => c.name));
+      setEntryCount(entries.length);
     });
   }, []);
 
@@ -44,29 +33,62 @@ export function SettingsClient() {
     setSettings(next);
   }
 
+  async function handleDeleteData() {
+    if (
+      !confirm(
+        "Delete all local Stub data? This removes every receipt and cannot be undone."
+      )
+    ) {
+      return;
+    }
+    await resetDb();
+    window.location.reload();
+  }
+
   if (!settings) {
     return (
-      <div className="flex justify-center py-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-stub-accent border-t-transparent" />
+      <div className="flex justify-center py-16">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-receipt border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (showCategories) {
+    return (
+      <div className="py-6 lg:py-8">
+        <button
+          type="button"
+          onClick={() => setShowCategories(false)}
+          className="mb-4 text-sm text-receipt"
+        >
+          ← Back to Settings
+        </button>
+        <CategoriesClient />
       </div>
     );
   }
 
   return (
-    <>
-      <PageHeader feature="settings" title="Settings" subtitle="Preferences" />
+    <div className="py-6 lg:py-8">
+      <PageHeader feature="settings" title="Settings" subtitle="Profile and preferences" />
 
-      <div className="space-y-6 px-4 pb-8">
+      <div className="mt-8 space-y-6">
+        <section className="rounded-2xl bg-paper-elevated p-5 shadow-contact">
+          <p className="text-sm text-clay">Profile</p>
+          <p className="mt-2 text-ink">Local device account</p>
+          <p className="mt-1 text-sm text-clay">
+            {entryCount} saved entr{entryCount === 1 ? "y" : "ies"} on this device
+          </p>
+        </section>
+
         <section className="space-y-3">
-          <h2 className="text-xs font-medium uppercase text-stub-muted-foreground">
-            General
-          </h2>
-          <label className="block">
-            <span className="mb-1 block text-sm">Default currency</span>
+          <p className="text-sm text-clay">Preferences</p>
+          <label className="block rounded-xl border border-hairline bg-paper-elevated px-4 py-3 shadow-contact">
+            <span className="mb-1 block text-sm text-clay">Default currency</span>
             <select
               value={settings.defaultCurrency}
               onChange={(e) => update({ defaultCurrency: e.target.value })}
-              className="w-full rounded-lg border border-stub-border bg-stub-background px-3 py-2.5 text-sm"
+              className="w-full bg-transparent text-sm text-ink outline-none"
             >
               {CURRENCIES.map((c) => (
                 <option key={c} value={c}>
@@ -75,14 +97,12 @@ export function SettingsClient() {
               ))}
             </select>
           </label>
-          <label className="block">
-            <span className="mb-1 block text-sm">Tax year starts</span>
+          <label className="block rounded-xl border border-hairline bg-paper-elevated px-4 py-3 shadow-contact">
+            <span className="mb-1 block text-sm text-clay">Tax year starts</span>
             <select
               value={settings.taxYearStartMonth}
-              onChange={(e) =>
-                update({ taxYearStartMonth: parseInt(e.target.value, 10) })
-              }
-              className="w-full rounded-lg border border-stub-border bg-stub-background px-3 py-2.5 text-sm"
+              onChange={(e) => update({ taxYearStartMonth: parseInt(e.target.value, 10) })}
+              className="w-full bg-transparent text-sm text-ink outline-none"
             >
               {MONTHS.map((name, i) => (
                 <option key={name} value={i + 1}>
@@ -91,74 +111,84 @@ export function SettingsClient() {
               ))}
             </select>
           </label>
-          <label className="block">
-            <span className="mb-1 block text-sm">Default category</span>
+          <label className="block rounded-xl border border-hairline bg-paper-elevated px-4 py-3 shadow-contact">
+            <span className="mb-1 block text-sm text-clay">Default category</span>
             <select
               value={settings.defaultCategory}
               onChange={(e) => update({ defaultCategory: e.target.value })}
-              className="w-full rounded-lg border border-stub-border bg-stub-background px-3 py-2.5 text-sm"
+              className="w-full bg-transparent text-sm text-ink outline-none"
             >
-              {categories.map((c) => (
+              {["Meals", "Software", "Supplies", "Travel", "Other", "Uncategorized"].map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
               ))}
             </select>
           </label>
-          <label className="block">
-            <span className="mb-1 block text-sm">Theme</span>
-            <select
-              value={settings.theme}
-              onChange={(e) => update({ theme: e.target.value as Theme })}
-              className="w-full rounded-lg border border-stub-border bg-stub-background px-3 py-2.5 text-sm"
-            >
-              <option value="dark">Dark</option>
-              <option value="light">Light</option>
-              <option value="system">System</option>
-            </select>
-          </label>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xs font-medium uppercase text-stub-muted-foreground">
-            Export preferences
-          </h2>
-          <label className="flex items-center justify-between rounded-lg border border-stub-border px-4 py-3">
-            <span className="text-sm">Include notes in CSV</span>
+          <p className="text-sm text-clay">Categories</p>
+          <button
+            type="button"
+            onClick={() => setShowCategories(true)}
+            className="touch-target w-full rounded-xl border border-hairline bg-paper-elevated px-4 py-3 text-left text-sm text-ink shadow-contact"
+          >
+            Manage categories →
+          </button>
+        </section>
+
+        <section className="space-y-3">
+          <p className="text-sm text-clay">Notifications</p>
+          <div className="rounded-xl border border-dashed border-hairline bg-paper-elevated px-4 py-3 text-sm text-clay shadow-contact">
+            Receipt reminders — coming in a later update
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <p className="text-sm text-clay">Export preferences</p>
+          <label className="flex items-center justify-between rounded-xl border border-hairline bg-paper-elevated px-4 py-3 shadow-contact">
+            <span className="text-sm text-ink">Include notes in CSV</span>
             <input
               type="checkbox"
               checked={settings.exportIncludeNotes}
               onChange={(e) => update({ exportIncludeNotes: e.target.checked })}
+              className="accent-receipt"
             />
           </label>
-          <label className="flex items-center justify-between rounded-lg border border-stub-border px-4 py-3">
-            <span className="text-sm">Include images in PDF</span>
+          <label className="flex items-center justify-between rounded-xl border border-hairline bg-paper-elevated px-4 py-3 shadow-contact">
+            <span className="text-sm text-ink">Include images in PDF</span>
             <input
               type="checkbox"
               checked={settings.exportIncludeImages}
               onChange={(e) => update({ exportIncludeImages: e.target.checked })}
+              className="accent-receipt"
             />
           </label>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xs font-medium uppercase text-stub-muted-foreground">
-            Coming in a later phase
-          </h2>
-          <div className="rounded-xl border border-dashed border-stub-border bg-stub-card px-4 py-3 opacity-60">
-            <p className="text-sm font-medium">Account</p>
-            <p className="text-xs text-stub-muted-foreground">
-              Sign in and sync — available after authentication is enabled.
-            </p>
-          </div>
-          <div className="rounded-xl border border-dashed border-stub-border bg-stub-card px-4 py-3 opacity-60">
-            <p className="text-sm font-medium">Billing</p>
-            <p className="text-xs text-stub-muted-foreground">
-              Manage your plan — available in Phase 4.
-            </p>
+          <p className="text-sm text-clay">Privacy</p>
+          <button
+            type="button"
+            onClick={handleDeleteData}
+            className="touch-target w-full rounded-xl border border-receipt/30 bg-receipt/5 px-4 py-3 text-sm text-receipt"
+          >
+            Delete all local data
+          </button>
+          <p className="text-xs text-clay">
+            Screenshots and entries stay on this device. Stub never links bank accounts.
+          </p>
+        </section>
+
+        <section className="space-y-3">
+          <p className="text-sm text-clay">Coming in a later phase</p>
+          <div className="rounded-xl border border-dashed border-hairline bg-paper-elevated px-4 py-3 opacity-70 shadow-contact">
+            <p className="text-sm text-ink">Subscription / Billing</p>
+            <p className="mt-1 text-xs text-clay">Manage your plan — wired in Phase 4</p>
           </div>
         </section>
       </div>
-    </>
+    </div>
   );
 }

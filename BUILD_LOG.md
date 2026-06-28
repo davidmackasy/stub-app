@@ -37,3 +37,4 @@ Append-only log of feature activations.
 | entry detail | restyled | Edit/delete/recategorize, sage tax-flag toggle |
 | history + tax mode | restyled | Search/filter, tax mode toggle, sage badges, disclaimer |
 | export | restyled | HeroCard, accountant line, preview, PDF disclaimer |
+| settings | restyled | Profile, categories link, privacy/delete, billing placeholder |
