@@ -31,3 +31,4 @@ Append-only log of feature activations.
 | Screen | Status | Notes |
 |--------|--------|-------|
 | onboarding | restyled | Three paper/ink slides, receipt-tape visual, Get started → Home |
+| home | verified | HeroCard, receipt tape, SummaryPanel, empty state, FAB + tabs |
