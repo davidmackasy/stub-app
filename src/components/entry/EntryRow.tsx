@@ -30,9 +30,11 @@ export function EntryRow({ entry }: EntryRowProps) {
           {formatDate(entry.purchasedAt)}
         </p>
       </div>
-      <div className="text-right">
-        <p className="font-semibold">{formatMoney(entry.total, entry.currency)}</p>
-        <span className="inline-block rounded-full bg-stub-muted px-2 py-0.5 text-[10px] font-medium text-stub-muted-foreground">
+      <div className="min-w-0 shrink-0 text-right">
+        <p className="whitespace-nowrap font-semibold">
+          {formatMoney(entry.total, entry.currency)}
+        </p>
+        <span className="inline-block max-w-[5.5rem] truncate rounded-full bg-stub-muted px-2 py-0.5 text-[10px] font-medium text-stub-muted-foreground">
           {entry.category}
         </span>
       </div>
@@ -53,10 +55,18 @@ export function groupEntriesByMonth(entries: SpendEntry[]) {
     groups.set(key, list);
   }
 
-  return Array.from(groups.entries()).map(([month, items]) => ({
-    month,
-    items,
-    total: items.reduce((sum, e) => sum + e.total, 0),
-    currency: items[0]?.currency ?? "CAD",
-  }));
+  return Array.from(groups.entries())
+    .map(([month, items]) => ({
+      month,
+      items: items.sort(
+        (a, b) => new Date(b.purchasedAt).getTime() - new Date(a.purchasedAt).getTime()
+      ),
+      total: items.reduce((sum, e) => sum + e.total, 0),
+      currency: items[0]?.currency ?? "CAD",
+    }))
+    .sort((a, b) => {
+      const aTime = new Date(a.items[0]?.purchasedAt ?? 0).getTime();
+      const bTime = new Date(b.items[0]?.purchasedAt ?? 0).getTime();
+      return bTime - aTime;
+    });
 }

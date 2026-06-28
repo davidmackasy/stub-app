@@ -10,8 +10,12 @@ export function AppShell({ children }: AppShellProps) {
   const hasTabs = TAB_NAV.some((item) => isActive(item.feature));
 
   return (
-    <div className="flex min-h-dvh flex-col bg-stub-background text-stub-foreground">
-      <main className={`mx-auto w-full max-w-lg flex-1 ${hasTabs ? "pb-20" : ""}`}>
+    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-stub-background text-stub-foreground">
+      <main
+        className={`mx-auto w-full max-w-lg flex-1 overflow-x-hidden ${
+          hasTabs ? "pb-[calc(4.5rem+env(safe-area-inset-bottom))]" : ""
+        }`}
+      >
         {children}
       </main>
       <BottomNav />

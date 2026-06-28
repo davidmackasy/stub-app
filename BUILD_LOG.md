@@ -22,3 +22,5 @@ Append-only log of feature activations.
 | 2026-06-28 | capture validation | Reject oversize/unsupported files with friendly errors; skip invalid multi-select files |
 | 2026-06-28 | empty states | History, Search, Export, and Categories show helpful empty states |
 | 2026-06-28 | category data integrity | Delete reassigns to Uncategorized; rename syncs entries; delete entry removes image |
+| 2026-06-28 | data refresh | Reload lists on tab focus; monthly groups sorted by purchase date |
+| 2026-06-28 | mobile layout | Overflow clipping at 390px, safe-area bottom nav padding, row truncation |
