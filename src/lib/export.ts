@@ -2,7 +2,11 @@ import type { SpendEntry } from "@/lib/types";
 
 export type DatePreset = "this_month" | "this_quarter" | "this_tax_year" | "custom";
 
+export type ExportScope = "date_range" | "collection";
+
 export type ExportFilters = {
+  scope: ExportScope;
+  collectionId: string;
   preset: DatePreset;
   dateFrom: string;
   dateTo: string;
@@ -45,30 +49,53 @@ export function filterEntriesForExport(
   filters: ExportFilters,
   taxYearStartMonth = 1
 ): SpendEntry[] {
-  let from: Date | null = null;
-  let to: Date | null = null;
+  let list = [...entries];
 
-  if (filters.preset === "custom") {
-    if (filters.dateFrom) from = new Date(filters.dateFrom);
-    if (filters.dateTo) {
-      to = new Date(filters.dateTo);
-      to.setHours(23, 59, 59, 999);
-    }
+  if (filters.scope === "collection" && filters.collectionId) {
+    list = list.filter((e) => e.collectionIds?.includes(filters.collectionId));
   } else {
-    const range = getDateRangeForPreset(filters.preset, taxYearStartMonth);
-    from = range.from;
-    to = range.to;
+    let from: Date | null = null;
+    let to: Date | null = null;
+
+    if (filters.preset === "custom") {
+      if (filters.dateFrom) from = new Date(filters.dateFrom);
+      if (filters.dateTo) {
+        to = new Date(filters.dateTo);
+        to.setHours(23, 59, 59, 999);
+      }
+    } else {
+      const range = getDateRangeForPreset(filters.preset, taxYearStartMonth);
+      from = range.from;
+      to = range.to;
+    }
+
+    list = list.filter((entry) => {
+      const purchased = new Date(entry.purchasedAt);
+      if (from && purchased < from) return false;
+      if (to && purchased > to) return false;
+      return true;
+    });
   }
 
-  return entries.filter((entry) => {
-    const purchased = new Date(entry.purchasedAt);
-    if (from && purchased < from) return false;
-    if (to && purchased > to) return false;
+  return list.filter((entry) => {
     if (filters.category && entry.category !== filters.category) return false;
     if (filters.deductible === "yes" && entry.isTaxDeductible !== true) return false;
     if (filters.deductible === "no" && entry.isTaxDeductible === true) return false;
     return true;
   });
+}
+
+export function computeCategoryBreakdown(entries: SpendEntry[]): { name: string; total: number; count: number }[] {
+  const map = new Map<string, { total: number; count: number }>();
+  for (const e of entries) {
+    const cur = map.get(e.category) ?? { total: 0, count: 0 };
+    cur.total += e.total;
+    cur.count += 1;
+    map.set(e.category, cur);
+  }
+  return Array.from(map.entries())
+    .map(([name, { total, count }]) => ({ name, total, count }))
+    .sort((a, b) => b.total - a.total);
 }
 
 export function entriesToCsv(entries: SpendEntry[], includeNotes = true): string {
@@ -145,77 +172,98 @@ export async function entriesToPdf(
   const autoTable = (await import("jspdf-autotable")).default;
 
   const doc = new jsPDF();
-  doc.setFontSize(16);
-  doc.text("Stub Export", 14, 18);
+  const total = entries.reduce((s, e) => s + e.total, 0);
+  const currency = entries[0]?.currency ?? "CAD";
+  const breakdown = computeCategoryBreakdown(entries);
+
+  doc.setFontSize(18);
+  doc.text("Stub Statement", 14, 18);
   doc.setFontSize(10);
   doc.text(`Generated ${new Date().toLocaleDateString("en-CA")}`, 14, 26);
-  doc.text(`${entries.length} entries`, 14, 32);
+  doc.setFontSize(12);
+  doc.text(`Running total: ${currency} ${total.toFixed(2)}`, 14, 34);
+  doc.setFontSize(9);
+  doc.text(`${entries.length} entries with source proof attached`, 14, 40);
   doc.setFontSize(8);
   doc.text(
     "Flagged items are for review only — not a substitute for professional tax advice.",
     14,
-    38
+    46
   );
 
   autoTable(doc, {
-    startY: 44,
-    head: [["Date", "Merchant", "Category", "Total", "Tax", "Deductible"]],
+    startY: 52,
+    head: [["Category", "Entries", "Subtotal"]],
+    body: breakdown.map((b) => [b.name, String(b.count), `${currency} ${b.total.toFixed(2)}`]),
+    styles: { fontSize: 8 },
+    headStyles: { fillColor: [26, 26, 24] },
+  });
+
+  let y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+
+  autoTable(doc, {
+    startY: y,
+    head: [["Date", "Merchant", "Category", "Total", "Tax", "Flagged"]],
     body: entries.map((e) => [
       e.purchasedAt.slice(0, 10),
       e.merchant,
       e.category,
       `${e.currency} ${e.total.toFixed(2)}`,
-      e.taxAmount != null ? e.taxAmount.toFixed(2) : "—",
+      e.taxAmount != null ? e.taxAmount.toFixed(2) : "",
       e.isTaxDeductible === true ? "Yes" : "No",
     ]),
-    styles: { fontSize: 8 },
+    styles: { fontSize: 7 },
+    headStyles: { fillColor: [26, 26, 24] },
   });
 
-  let y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 12;
+  y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 12;
 
-  if (includeImages) {
-    doc.setFontSize(12);
-    doc.text("Receipt thumbnails", 14, y);
+  if (includeImages && entries.length > 0) {
+    doc.setFontSize(11);
+    doc.text("Receipt proof (original screenshots)", 14, y);
     y += 8;
 
-    for (const entry of entries.slice(0, 6)) {
-      if (y > 240) {
+    for (const entry of entries) {
+      if (y > 230) {
         doc.addPage();
         y = 20;
       }
 
+      doc.setFontSize(8);
+      doc.text(
+        `${entry.purchasedAt.slice(0, 10)} · ${entry.merchant} · ${entry.currency} ${entry.total.toFixed(2)}`,
+        14,
+        y + 4
+      );
+      y += 8;
+
       if (!entry.sourceImageRef) {
-        doc.setFontSize(8);
-        doc.text(`${entry.merchant} — ${entry.total.toFixed(2)} (no image)`, 14, y + 4);
-        y += 16;
+        doc.text("(no image attached)", 14, y + 4);
+        y += 14;
         continue;
       }
 
       const blob = await getImage(entry.sourceImageRef);
       if (!blob) {
-        doc.setFontSize(8);
-        doc.text(`${entry.merchant} — ${entry.total.toFixed(2)} (image unavailable)`, 14, y + 4);
-        y += 16;
+        doc.text("(image unavailable)", 14, y + 4);
+        y += 14;
         continue;
       }
 
       const dataUrl = await blobToDataUrl(blob);
       if (!dataUrl) {
-        doc.setFontSize(8);
-        doc.text(`${entry.merchant} — ${entry.total.toFixed(2)} (image unreadable)`, 14, y + 4);
-        y += 16;
+        doc.text("(image unreadable)", 14, y + 4);
+        y += 14;
         continue;
       }
 
       try {
-        doc.addImage(dataUrl, pdfImageFormat(blob), 14, y, 40, 40);
-        doc.setFontSize(8);
-        doc.text(`${entry.merchant} — ${entry.total.toFixed(2)}`, 58, y + 8);
-        y += 48;
+        const imgH = 36;
+        doc.addImage(dataUrl, pdfImageFormat(blob), 14, y, 36, imgH);
+        y += imgH + 10;
       } catch {
-        doc.setFontSize(8);
-        doc.text(`${entry.merchant} — ${entry.total.toFixed(2)} (thumbnail skipped)`, 14, y + 4);
-        y += 16;
+        doc.text("(thumbnail skipped)", 14, y + 4);
+        y += 14;
       }
     }
   }

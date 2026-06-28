@@ -24,3 +24,26 @@ export function applyTheme() {
 export async function initSettings(): Promise<AppSettings> {
   return getSettings();
 }
+
+export async function recordExport(): Promise<AppSettings> {
+  const settings = await getSettings();
+  const updated: AppSettings = {
+    ...settings,
+    exportCount: (settings.exportCount ?? 0) + 1,
+  };
+  await saveSettings(updated);
+  return updated;
+}
+
+export async function awardMilestones(ids: string[]): Promise<AppSettings> {
+  if (ids.length === 0) return getSettings();
+  const settings = await getSettings();
+  const earned = new Set(settings.milestonesEarned ?? []);
+  for (const id of ids) earned.add(id);
+  const updated: AppSettings = {
+    ...settings,
+    milestonesEarned: Array.from(earned),
+  };
+  await saveSettings(updated);
+  return updated;
+}
