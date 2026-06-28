@@ -30,3 +30,4 @@ Append-only log of feature activations.
 
 | Screen | Status | Notes |
 |--------|--------|-------|
+| onboarding | restyled | Three paper/ink slides, receipt-tape visual, Get started → Home |
