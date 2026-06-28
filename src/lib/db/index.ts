@@ -1,0 +1,71 @@
+import { openDB, type IDBPDatabase } from "idb";
+import { DEFAULT_CATEGORIES } from "@/lib/types";
+import { DB_NAME, DB_VERSION, type StubDB, type StubDatabase } from "./schema";
+
+let dbPromise: Promise<StubDatabase> | null = null;
+
+function isBrowser() {
+  return typeof window !== "undefined" && typeof indexedDB !== "undefined";
+}
+
+async function seedCategories(db: IDBPDatabase<StubDB>) {
+  const count = await db.count("categories");
+  if (count > 0) return;
+
+  const now = new Date().toISOString();
+  const tx = db.transaction("categories", "readwrite");
+  await Promise.all(
+    DEFAULT_CATEGORIES.map((cat, i) =>
+      tx.store.put({
+        id: `cat-${i}`,
+        name: cat.name,
+        isDefaultDeductible: cat.isDefaultDeductible,
+        createdAt: now,
+      })
+    )
+  );
+  await tx.done;
+}
+
+export async function getDb(): Promise<StubDatabase> {
+  if (!isBrowser()) {
+    return Promise.reject(new Error("IndexedDB is only available in the browser"));
+  }
+
+  if (!dbPromise) {
+    dbPromise = openDB<StubDB>(DB_NAME, DB_VERSION, {
+      upgrade(db) {
+        if (!db.objectStoreNames.contains("entries")) {
+          const entries = db.createObjectStore("entries", { keyPath: "id" });
+          entries.createIndex("by-created", "createdAt");
+          entries.createIndex("by-purchased", "purchasedAt");
+          entries.createIndex("by-merchant", "merchant");
+          entries.createIndex("by-category", "category");
+        }
+
+        if (!db.objectStoreNames.contains("categories")) {
+          db.createObjectStore("categories", { keyPath: "id" });
+        }
+
+        if (!db.objectStoreNames.contains("images")) {
+          db.createObjectStore("images", { keyPath: "id" });
+        }
+      },
+    }).then(async (db) => {
+      await seedCategories(db);
+      return db;
+    });
+  }
+
+  return dbPromise;
+}
+
+export async function resetDb() {
+  if (!isBrowser()) return;
+  dbPromise = null;
+  await new Promise<void>((resolve, reject) => {
+    const req = indexedDB.deleteDatabase(DB_NAME);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
