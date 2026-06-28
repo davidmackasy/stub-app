@@ -8,6 +8,8 @@ export type AppSettings = {
   theme: Theme;
   exportIncludeNotes: boolean;
   exportIncludeImages: boolean;
+  milestonesEarned: string[];
+  exportCount: number;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -18,4 +20,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   theme: "dark",
   exportIncludeNotes: true,
   exportIncludeImages: true,
+  milestonesEarned: [],
+  exportCount: 0,
 };
