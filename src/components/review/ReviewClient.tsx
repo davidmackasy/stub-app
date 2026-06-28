@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ComingSoon } from "@/components/ComingSoon";
 import { PageHeader } from "@/components/PageHeader";
@@ -13,10 +13,15 @@ import {
   getCaptureSession,
   queuePosition,
 } from "@/lib/capture-session";
-import { deleteImage, getAllCategories, putEntry } from "@/lib/db/entries";
+import { deleteImage, getAllCategories, getImage, putEntry } from "@/lib/db/entries";
 import { newId } from "@/lib/id";
 import { parseReceiptImage } from "@/lib/parse";
 import type { ParsedReceipt } from "@/lib/parse";
+import {
+  createManualParsedReceipt,
+  isLowQualityParse,
+  parsedToForm,
+} from "@/lib/parse/helpers";
 import { getSettings } from "@/lib/settings";
 import type { SpendEntry } from "@/lib/types";
 
@@ -39,6 +44,9 @@ export function ReviewClient() {
   const [categories, setCategories] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [parseFailed, setParseFailed] = useState(false);
+  const [lowQuality, setLowQuality] = useState(false);
+  const [parseAttempt, setParseAttempt] = useState(0);
 
   const showReview = isActive("review") || !!session;
 
@@ -46,55 +54,75 @@ export function ReviewClient() {
     getAllCategories().then((cats) => setCategories(cats.map((c) => c.name)));
   }, []);
 
+  const runParse = useCallback(async (signal: { cancelled: boolean }) => {
+    if (!imageId) return;
+
+    setParsing(true);
+    setParseFailed(false);
+    setLowQuality(false);
+    setError(null);
+
+    try {
+      const blob = await getImage(imageId);
+      if (signal.cancelled) return;
+
+      if (!blob) {
+        setError("Image not found.");
+        setParsing(false);
+        return;
+      }
+
+      const settings = await getSettings();
+
+      try {
+        const result = await parseReceiptImage(blob, settings.defaultCategory);
+        if (signal.cancelled) return;
+
+        setParsed(result);
+        setForm(parsedToForm(result));
+        setLowQuality(isLowQualityParse(result));
+        setParseFailed(false);
+      } catch {
+        if (signal.cancelled) return;
+        const fallback = createManualParsedReceipt(settings.defaultCategory);
+        setParsed(fallback);
+        setForm(parsedToForm(fallback));
+        setParseFailed(true);
+      }
+    } catch {
+      if (!signal.cancelled) {
+        setError("Could not load image.");
+      }
+    } finally {
+      if (!signal.cancelled) setParsing(false);
+    }
+  }, [imageId]);
+
   useEffect(() => {
     if (!showReview || !imageId) return;
 
     let objectUrl: string | null = null;
-    let cancelled = false;
+    const signal = { cancelled: false };
 
-    async function load() {
-      try {
-        const { getImage } = await import("@/lib/db/entries");
-        const blob = await getImage(imageId!);
-        if (cancelled) return;
-
-        if (!blob) {
-          setError("Image not found.");
-          setParsing(false);
-          return;
-        }
-
-        objectUrl = URL.createObjectURL(blob);
-        setImageUrl(objectUrl);
-
-        const settings = await getSettings();
-        const result = await parseReceiptImage(blob, settings.defaultCategory);
-        if (cancelled) return;
-
-        setParsed(result);
-        setForm({
-          merchant: result.merchant.value,
-          purchasedAt: result.purchasedAt.value.slice(0, 10),
-          total: result.total.value.toFixed(2),
-          taxAmount: result.taxAmount.value?.toFixed(2) ?? "",
-          category: result.category.value,
-        });
-        setParsing(false);
-      } catch {
-        if (!cancelled) {
-          setError("Parsing failed. Please try again.");
-          setParsing(false);
-        }
-      }
+    async function loadImage() {
+      const blob = await getImage(imageId!);
+      if (signal.cancelled || !blob) return;
+      objectUrl = URL.createObjectURL(blob);
+      setImageUrl(objectUrl);
     }
 
-    load();
+    loadImage();
+    runParse(signal);
 
     return () => {
-      cancelled = true;
+      signal.cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [showReview, imageId]);
+  }, [showReview, imageId, parseAttempt, runParse]);
+
+  function handleRetryParse() {
+    setParseAttempt((n) => n + 1);
+  }
 
   if (!showReview) {
     return <ComingSoon feature="review" />;
@@ -112,7 +140,7 @@ export function ReviewClient() {
           No receipt to review.{" "}
           <button
             type="button"
-            className="text-stub-accent underline"
+            className="touch-target text-stub-accent underline"
             onClick={() => router.push("/capture")}
           >
             Capture one
@@ -123,13 +151,13 @@ export function ReviewClient() {
   }
 
   const position = queuePosition();
+  const showForm = !parsing && form && parsed && imageUrl;
 
   async function handleDiscard() {
     if (!imageId) return;
     await deleteImage(imageId);
     const next = advanceQueue();
     if (next) {
-      router.refresh();
       window.location.reload();
     } else {
       router.push("/capture");
@@ -207,16 +235,66 @@ export function ReviewClient() {
         }
       />
 
-      <div className="px-4 pb-8">
+      <div className="min-h-[320px] px-4 pb-8">
         {parsing && (
-          <div className="flex flex-col items-center py-12">
+          <div className="flex min-h-[280px] flex-col items-center justify-center py-12">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-stub-accent border-t-transparent" />
             <p className="mt-4 text-sm text-stub-muted-foreground">Parsing receipt…</p>
           </div>
         )}
 
-        {!parsing && form && parsed && imageUrl && (
+        {!parsing && error && !showForm && (
+          <div className="flex min-h-[280px] flex-col items-center justify-center py-8 text-center">
+            <p className="text-sm text-stub-destructive" role="alert">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={() => router.push("/capture")}
+              className="touch-target mt-4 rounded-xl border border-stub-border px-6 py-3 text-sm font-medium"
+            >
+              Back to Capture
+            </button>
+          </div>
+        )}
+
+        {showForm && (
           <div className="space-y-5">
+            {parseFailed && (
+              <div
+                className="rounded-xl border border-stub-destructive/40 bg-stub-destructive/10 px-4 py-3"
+                role="alert"
+              >
+                <p className="text-sm font-medium text-stub-destructive">
+                  Parsing failed
+                </p>
+                <p className="mt-1 text-sm text-stub-muted-foreground">
+                  Fill in the fields manually or retry parsing.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleRetryParse}
+                  className="touch-target mt-3 rounded-lg bg-stub-card px-4 py-2 text-sm font-medium"
+                >
+                  Retry parsing
+                </button>
+              </div>
+            )}
+
+            {!parseFailed && lowQuality && (
+              <div
+                className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3"
+                role="status"
+              >
+                <p className="text-sm font-medium text-amber-400">
+                  Low read quality
+                </p>
+                <p className="mt-1 text-sm text-stub-muted-foreground">
+                  This may not be a receipt — check each field before saving.
+                </p>
+              </div>
+            )}
+
             <img
               src={imageUrl}
               alt="Receipt source"
@@ -293,7 +371,7 @@ export function ReviewClient() {
                 id="category"
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className={`w-full rounded-lg border bg-stub-background px-3 py-2.5 text-sm outline-none focus:border-stub-accent ${
+                className={`w-full min-h-[44px] rounded-lg border bg-stub-background px-3 py-2.5 text-sm outline-none focus:border-stub-accent ${
                   parsed.category.confidence === "low"
                     ? "border-amber-500/50"
                     : "border-stub-border"

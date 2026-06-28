@@ -13,3 +13,8 @@ Append-only log of feature activations.
 | 2026-06-28 | export | activated | CSV/PDF export with date presets, filters, and preview |
 | 2026-06-28 | settings | activated | Currency, tax year, theme, export prefs; account/billing placeholders |
 | 2026-06-28 | onboarding | activated | First-run slides, sample receipt, lands in Capture/Review |
+
+## Hardening (manual testing prep)
+
+| Date | Fix | Notes |
+|------|-----|-------|
