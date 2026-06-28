@@ -1,10 +1,5 @@
-import { GatedPage } from "@/components/GatedPage";
-import { SearchClient } from "@/components/search/SearchClient";
+import { redirect } from "next/navigation";
 
 export default function SearchPage() {
-  return (
-    <GatedPage feature="search">
-      <SearchClient />
-    </GatedPage>
-  );
+  redirect("/history");
 }

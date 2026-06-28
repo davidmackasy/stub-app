@@ -35,3 +35,4 @@ Append-only log of feature activations.
 | capture | restyled | Drag-drop zone, styled buttons, validation messages |
 | review | restyled | Two-column layout, editable monospace fields, retry/manual fallback |
 | entry detail | restyled | Edit/delete/recategorize, sage tax-flag toggle |
+| history + tax mode | restyled | Search/filter, tax mode toggle, sage badges, disclaimer |
