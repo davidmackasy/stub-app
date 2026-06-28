@@ -97,9 +97,15 @@ export function entriesToCsv(entries: SpendEntry[], includeNotes = true): string
     return base;
   });
 
-  return [headers, ...rows]
-    .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-    .join("\n");
+  return [headers, ...rows].map((row) => row.map(escapeCsvCell).join(",")).join("\r\n");
+}
+
+export function escapeCsvCell(value: string | number): string {
+  const str = String(value);
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
 }
 
 export function downloadBlob(content: BlobPart, filename: string, type: string) {
@@ -112,13 +118,22 @@ export function downloadBlob(content: BlobPart, filename: string, type: string) 
   URL.revokeObjectURL(url);
 }
 
-async function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
+async function blobToDataUrl(blob: Blob): Promise<string | null> {
+  try {
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+function pdfImageFormat(blob: Blob): "JPEG" | "PNG" {
+  if (blob.type.includes("png")) return "PNG";
+  return "JPEG";
 }
 
 export async function entriesToPdf(
@@ -158,20 +173,44 @@ export async function entriesToPdf(
     y += 8;
 
     for (const entry of entries.slice(0, 6)) {
-      if (!entry.sourceImageRef) continue;
-      const blob = await getImage(entry.sourceImageRef);
-      if (!blob) continue;
-
       if (y > 240) {
         doc.addPage();
         y = 20;
       }
 
+      if (!entry.sourceImageRef) {
+        doc.setFontSize(8);
+        doc.text(`${entry.merchant} — ${entry.total.toFixed(2)} (no image)`, 14, y + 4);
+        y += 16;
+        continue;
+      }
+
+      const blob = await getImage(entry.sourceImageRef);
+      if (!blob) {
+        doc.setFontSize(8);
+        doc.text(`${entry.merchant} — ${entry.total.toFixed(2)} (image unavailable)`, 14, y + 4);
+        y += 16;
+        continue;
+      }
+
       const dataUrl = await blobToDataUrl(blob);
-      doc.addImage(dataUrl, "JPEG", 14, y, 40, 40);
-      doc.setFontSize(8);
-      doc.text(`${entry.merchant} — ${entry.total.toFixed(2)}`, 58, y + 8);
-      y += 48;
+      if (!dataUrl) {
+        doc.setFontSize(8);
+        doc.text(`${entry.merchant} — ${entry.total.toFixed(2)} (image unreadable)`, 14, y + 4);
+        y += 16;
+        continue;
+      }
+
+      try {
+        doc.addImage(dataUrl, pdfImageFormat(blob), 14, y, 40, 40);
+        doc.setFontSize(8);
+        doc.text(`${entry.merchant} — ${entry.total.toFixed(2)}`, 58, y + 8);
+        y += 48;
+      } catch {
+        doc.setFontSize(8);
+        doc.text(`${entry.merchant} — ${entry.total.toFixed(2)} (thumbnail skipped)`, 14, y + 4);
+        y += 16;
+      }
     }
   }
 
