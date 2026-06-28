@@ -2,7 +2,7 @@
 export const FEATURES = {
   capture: { active: true, label: "Capture" },
   review: { active: true, label: "Review parsed entry" },
-  entryDetail: { active: false, label: "Entry detail" },
+  entryDetail: { active: true, label: "Entry detail" },
   history: { active: false, label: "History" },
   categories: { active: false, label: "Categories" },
   search: { active: false, label: "Search & filter" },
