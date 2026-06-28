@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FieldLabel, FormInput } from "@/components/review/ReviewFields";
 import { HeroCard } from "@/components/ui/HeroCard";
+import {
+  addEntryToCollection,
+  getAllCollections,
+  removeEntryFromCollection,
+} from "@/lib/db/collections";
+import { rememberMerchantCategory } from "@/lib/db/merchant-rules";
 import { useImageUrl } from "@/hooks/useImageUrl";
 import {
   deleteEntry,
@@ -15,7 +21,7 @@ import {
 } from "@/lib/db/entries";
 import { formatDate, formatMoney } from "@/lib/format";
 import { newId } from "@/lib/id";
-import type { SpendEntry } from "@/lib/types";
+import type { Collection, SpendEntry } from "@/lib/types";
 
 type EntryDetailClientProps = {
   id: string;
@@ -27,16 +33,20 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
   const [editing, setEditing] = useState(false);
   const [editFocus, setEditFocus] = useState<"tax" | "notes" | "payment" | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
+  const [allCollections, setAllCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const imageUrl = useImageUrl(entry?.sourceImageRef ?? null);
 
   useEffect(() => {
-    Promise.all([getEntry(id), getAllCategories()]).then(([e, cats]) => {
-      setEntry(e ?? null);
-      setCategories(cats.map((c) => c.name));
-      setLoading(false);
-    });
+    Promise.all([getEntry(id), getAllCategories(), getAllCollections()]).then(
+      ([e, cats, cols]) => {
+        setEntry(e ?? null);
+        setCategories(cats.map((c) => c.name));
+        setAllCollections(cols);
+        setLoading(false);
+      }
+    );
   }, [id]);
 
   if (loading) {
@@ -61,10 +71,23 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
   async function handleSave(updated: SpendEntry) {
     setSaving(true);
     await putEntry(updated);
+    await rememberMerchantCategory(updated.merchant, updated.category);
     setEntry(updated);
     setEditing(false);
     setEditFocus(null);
     setSaving(false);
+  }
+
+  async function toggleCollection(collectionId: string) {
+    if (!entry) return;
+    const inCollection = entry.collectionIds?.includes(collectionId);
+    if (inCollection) {
+      await removeEntryFromCollection(entry.id, collectionId);
+    } else {
+      await addEntryToCollection(entry.id, collectionId);
+    }
+    const updated = await getEntry(entry.id);
+    if (updated) setEntry(updated);
   }
 
   async function handleDelete() {
@@ -151,6 +174,33 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
       ) : (
         <>
           <ViewFields entry={entry} onAddTax={() => startEdit("tax")} onAddNote={() => startEdit("notes")} onAddPayment={() => startEdit("payment")} />
+
+          {allCollections.length > 0 && (
+            <div className="mt-6 rounded-2xl bg-paper-elevated p-4 shadow-contact">
+              <p className="text-xs uppercase tracking-wide text-clay">Collections</p>
+              <ul className="mt-3 space-y-2">
+                {allCollections.map((col) => {
+                  const checked = entry.collectionIds?.includes(col.id) ?? false;
+                  return (
+                    <li key={col.id}>
+                      <label className="flex cursor-pointer items-center gap-3 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleCollection(col.id)}
+                          className="accent-receipt"
+                        />
+                        <span className="text-ink">{col.name}</span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+              <Link href="/collections" className="mt-3 inline-block text-xs text-receipt">
+                Manage collections →
+              </Link>
+            </div>
+          )}
 
           <div className="mt-6 grid grid-cols-2 gap-3">
             <ActionButton icon="edit" label="Edit" onClick={() => startEdit()} variant="secondary" />

@@ -15,6 +15,32 @@ export type SpendEntry = {
   rawText: string | null;
   status: SpendEntryStatus;
   isTaxDeductible: boolean | null;
+  collectionIds?: string[];
+};
+
+export type CollectionKind = "client" | "trip" | "tax_year" | "custom";
+
+export type Collection = {
+  id: string;
+  name: string;
+  description?: string;
+  kind: CollectionKind;
+  createdAt: string;
+};
+
+export type MerchantCategoryRule = {
+  id: string;
+  merchantKey: string;
+  category: string;
+  updatedAt: string;
+};
+
+export type MilestoneId = "first_10" | "first_export" | "first_1000";
+
+export const MILESTONE_LABELS: Record<MilestoneId, string> = {
+  first_10: "First 10 receipts logged",
+  first_export: "First statement exported",
+  first_1000: "$1,000 tax-ready",
 };
 
 export type Category = {

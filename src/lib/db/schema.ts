@@ -1,9 +1,9 @@
 import type { DBSchema, IDBPDatabase } from "idb";
-import type { Category, SpendEntry } from "@/lib/types";
+import type { Category, Collection, MerchantCategoryRule, SpendEntry } from "@/lib/types";
 import type { AppSettings } from "@/lib/settings-types";
 
 export const DB_NAME = "stub";
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 export interface StubDB extends DBSchema {
   entries: {
@@ -19,6 +19,17 @@ export interface StubDB extends DBSchema {
   categories: {
     key: string;
     value: Category;
+  };
+  collections: {
+    key: string;
+    value: Collection;
+  };
+  merchantRules: {
+    key: string;
+    value: MerchantCategoryRule;
+    indexes: {
+      "by-merchant-key": string;
+    };
   };
   images: {
     key: string;

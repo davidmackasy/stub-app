@@ -30,7 +30,16 @@ async function seedCategories(db: IDBPDatabase<StubDB>) {
 
 async function seedSettings(db: IDBPDatabase<StubDB>) {
   const existing = await db.get("settings", "app");
-  if (existing) return;
+  if (existing) {
+    if (!existing.milestonesEarned) {
+      await db.put("settings", {
+        ...existing,
+        milestonesEarned: [],
+        exportCount: existing.exportCount ?? 0,
+      });
+    }
+    return;
+  }
   await db.put("settings", DEFAULT_SETTINGS);
 }
 
@@ -41,7 +50,7 @@ export async function getDb(): Promise<StubDatabase> {
 
   if (!dbPromise) {
     dbPromise = openDB<StubDB>(DB_NAME, DB_VERSION, {
-      upgrade(db) {
+      upgrade(db, oldVersion) {
         if (!db.objectStoreNames.contains("entries")) {
           const entries = db.createObjectStore("entries", { keyPath: "id" });
           entries.createIndex("by-created", "createdAt");
@@ -60,6 +69,16 @@ export async function getDb(): Promise<StubDatabase> {
 
         if (!db.objectStoreNames.contains("settings")) {
           db.createObjectStore("settings", { keyPath: "id" });
+        }
+
+        if (oldVersion < 3) {
+          if (!db.objectStoreNames.contains("collections")) {
+            db.createObjectStore("collections", { keyPath: "id" });
+          }
+          if (!db.objectStoreNames.contains("merchantRules")) {
+            const rules = db.createObjectStore("merchantRules", { keyPath: "id" });
+            rules.createIndex("by-merchant-key", "merchantKey", { unique: true });
+          }
         }
       },
     }).then(async (db) => {

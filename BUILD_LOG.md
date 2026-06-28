@@ -49,3 +49,8 @@ Append-only log of feature activations.
 | 1.2 kill dashes | done | Tappable Add tax/note/payment on entry detail |
 | 1.3 entry detail | done | Hero header, proof block, icon action buttons |
 | 1.4 review polish | done | Field alignment, low-confidence highlights, manual routing |
+| 2.3 collections | done | IndexedDB store, /collections UI, entry assignment, export filter |
+| 2.4 export hero | done | Collection or date range, category breakdown, full PDF proof |
+| 2.1 batch snap | done | Up to 5 receipts, print-in feed animation |
+| 2.2 smart categorization | done | Merchant rules store, learns on re-categorize |
+| 2.5 value meter | done | Tax-ready total, streak, milestone stamps |

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { CategoriesClient } from "@/components/categories/CategoriesClient";
@@ -125,6 +126,16 @@ export function SettingsClient() {
               ))}
             </select>
           </label>
+        </section>
+
+        <section className="space-y-3">
+          <p className="text-sm text-clay">Organize</p>
+          <Link
+            href="/collections"
+            className="touch-target block w-full rounded-xl border border-hairline bg-paper-elevated px-4 py-3 text-left text-sm text-ink shadow-contact"
+          >
+            Manage collections →
+          </Link>
         </section>
 
         <section className="space-y-3">

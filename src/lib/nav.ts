@@ -19,6 +19,7 @@ export const SECONDARY_ROUTES: { feature: FeatureKey; href: string }[] = [
   { feature: "review", href: "/review" },
   { feature: "entryDetail", href: "/entry" },
   { feature: "categories", href: "/categories" },
+  { feature: "categories", href: "/collections" },
   { feature: "search", href: "/search" },
   { feature: "onboarding", href: "/onboarding" },
   { feature: "paywall", href: "/paywall" },
