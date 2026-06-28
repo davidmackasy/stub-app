@@ -46,3 +46,5 @@ Append-only log of feature activations.
 | Piece | Status | Notes |
 |-------|--------|-------|
 | 1.1 vision parsing | done | Vision-LLM API route, OCR fallback, 10/10 fixture tests |
+| 1.2 kill dashes | done | Tappable Add tax/note/payment on entry detail |
+| 1.3 entry detail | done | Hero header, proof block, icon action buttons |
