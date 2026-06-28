@@ -69,12 +69,13 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
   }
 
   async function handleDelete() {
-    if (!confirm("Delete this entry permanently?")) return;
+    if (!entry || !confirm("Delete this entry permanently?")) return;
     await deleteEntry(entry.id);
     router.push("/history");
   }
 
   async function handleDuplicate() {
+    if (!entry) return;
     const newImageId = newId("img");
     if (entry.sourceImageRef) {
       const { getImage } = await import("@/lib/db/entries");
@@ -94,6 +95,7 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
   }
 
   async function toggleDeductible() {
+    if (!entry) return;
     const updated = {
       ...entry,
       isTaxDeductible: entry.isTaxDeductible === true ? false : true,
