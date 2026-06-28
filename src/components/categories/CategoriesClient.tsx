@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
 import {
   computeCategoryTotals,
   deleteCategoryWithReassign,
@@ -116,39 +117,37 @@ export function CategoriesClient() {
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder="New category name"
-            className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-stub-border bg-stub-background px-3 py-2.5 text-sm"
+            className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-hairline bg-paper px-3 py-2.5 text-sm"
           />
           <button
             type="button"
             onClick={handleAdd}
-            className="touch-target shrink-0 rounded-lg bg-stub-accent px-4 py-2.5 text-sm font-semibold text-stub-accent-foreground"
+            className="touch-target shrink-0 rounded-xl bg-receipt px-4 py-2.5 text-sm text-paper shadow-receipt"
           >
             Add
           </button>
         </div>
 
         {message && (
-          <p className="mt-3 text-sm text-stub-muted-foreground" role="status">
+          <p className="mt-3 text-sm text-clay" role="status">
             {message}
           </p>
         )}
 
         {loading ? (
           <div className="flex justify-center py-12">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-stub-accent border-t-transparent" />
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-receipt border-t-transparent" />
           </div>
         ) : categories.length === 0 ? (
-          <div className="py-16 text-center">
-            <p className="text-4xl" aria-hidden>
-              🏷️
-            </p>
-            <p className="mt-4 font-medium">No categories yet</p>
-            <p className="mt-1 text-sm text-stub-muted-foreground">
-              Add a category to organize your spend.
-            </p>
+          <div className="mt-6">
+            <EmptyState
+              emoji="🏷️"
+              title="No categories yet"
+              description="Add a category to organize your spend."
+            />
           </div>
         ) : (
-          <ul className="mt-6 divide-y divide-stub-border rounded-xl border border-stub-border bg-stub-card">
+          <ul className="mt-6 divide-y divide-hairline rounded-2xl bg-paper-elevated shadow-contact">
             {categories.map((cat) => (
               <li key={cat.id} className="px-4 py-3">
                 {editingId === cat.id ? (
@@ -156,19 +155,19 @@ export function CategoriesClient() {
                     <input
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
-                      className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-stub-border bg-stub-background px-3 py-2 text-sm"
+                      className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-hairline bg-paper px-3 py-2 text-sm"
                     />
                     <button
                       type="button"
                       onClick={() => handleRename(cat.id)}
-                      className="touch-target text-sm text-stub-accent"
+                      className="touch-target text-sm text-receipt"
                     >
                       Save
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingId(null)}
-                      className="touch-target text-sm text-stub-muted-foreground"
+                      className="touch-target text-sm text-clay"
                     >
                       Cancel
                     </button>
@@ -177,11 +176,11 @@ export function CategoriesClient() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate font-medium">{cat.name}</p>
-                      <p className="text-sm text-stub-muted-foreground">
+                      <p className="text-sm text-clay">
                         {formatMoney(totals[cat.name] ?? 0)}
                       </p>
                       {cat.isDefaultDeductible && (
-                        <span className="mt-1 inline-block text-[10px] uppercase text-stub-accent">
+                        <span className="mt-1 inline-block text-[10px] uppercase text-receipt">
                           Default deductible
                         </span>
                       )}
@@ -193,14 +192,14 @@ export function CategoriesClient() {
                           setEditingId(cat.id);
                           setEditName(cat.name);
                         }}
-                        className="touch-target min-h-[44px] text-stub-accent"
+                        className="touch-target min-h-[44px] text-receipt"
                       >
                         Rename
                       </button>
                       <button
                         type="button"
                         onClick={() => toggleDeductible(cat)}
-                        className="touch-target min-h-[44px] text-stub-muted-foreground"
+                        className="touch-target min-h-[44px] text-clay"
                       >
                         {cat.isDefaultDeductible ? "Unset deductible" : "Set deductible"}
                       </button>
@@ -208,7 +207,7 @@ export function CategoriesClient() {
                         <button
                           type="button"
                           onClick={() => handleDelete(cat.id)}
-                          className="touch-target min-h-[44px] text-stub-destructive"
+                          className="touch-target min-h-[44px] text-receipt"
                         >
                           Delete
                         </button>

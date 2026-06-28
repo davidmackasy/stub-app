@@ -38,3 +38,4 @@ Append-only log of feature activations.
 | history + tax mode | restyled | Search/filter, tax mode toggle, sage badges, disclaimer |
 | export | restyled | HeroCard, accountant line, preview, PDF disclaimer |
 | settings | restyled | Profile, categories link, privacy/delete, billing placeholder |
+| categories | restyled | EmptyState, paper tokens, shadow cards |
