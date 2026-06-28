@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
+import { MAX_BATCH_RECEIPTS } from "@/lib/batch-limits";
 import { startCaptureQueue } from "@/lib/capture-session";
 import { storeImage } from "@/lib/db/entries";
 import { validateImageFiles } from "@/lib/image-validation";
@@ -29,8 +30,13 @@ export function CaptureClient() {
         return;
       }
 
+      if (valid.length > MAX_BATCH_RECEIPTS) {
+        setError(`Batch Snap supports up to ${MAX_BATCH_RECEIPTS} receipts at once. Extra files were skipped.`);
+      }
+
+      const batch = valid.slice(0, MAX_BATCH_RECEIPTS);
       const imageIds: string[] = [];
-      for (const file of valid) {
+      for (const file of batch) {
         const id = newId("img");
         await storeImage(id, file);
         imageIds.push(id);
@@ -56,8 +62,8 @@ export function CaptureClient() {
     <div className="py-6 lg:py-8">
       <PageHeader
         feature="capture"
-        title="Add screenshot"
-        subtitle="Drop a receipt image or use your camera"
+        title="Batch Snap"
+        subtitle={`Photograph or upload up to ${MAX_BATCH_RECEIPTS} receipts — each prints into your tape`}
       />
 
       <div
@@ -111,7 +117,7 @@ export function CaptureClient() {
 
       {!error && !busy && (
         <p className="mt-4 text-center text-xs text-clay">
-          Multi-select supported — queue several screenshots at once
+          Batch Snap — select up to {MAX_BATCH_RECEIPTS} screenshots; they&apos;ll parse one by one
         </p>
       )}
 

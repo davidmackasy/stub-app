@@ -15,7 +15,9 @@ import {
   queuePosition,
 } from "@/lib/capture-session";
 import { deleteImage, getAllCategories, getImage, putEntry } from "@/lib/db/entries";
+import { rememberMerchantCategory, suggestCategoryForMerchant } from "@/lib/db/merchant-rules";
 import { newId } from "@/lib/id";
+import { trackNewEntry } from "@/lib/new-entries-session";
 import { parseReceiptImage, shouldRouteToManualEntry } from "@/lib/parse";
 import type { ParsedReceipt } from "@/lib/parse";
 import {
@@ -87,6 +89,15 @@ export function ReviewClient() {
         setParsed(result);
         const formData = parsedToForm(result);
         if (!formData.currency) formData.currency = settings.defaultCurrency;
+
+        const learned = formData.merchant
+          ? await suggestCategoryForMerchant(formData.merchant)
+          : null;
+        if (learned) {
+          formData.category = learned;
+          result.category = { value: learned, confidence: "high" };
+        }
+
         setForm(formData);
         setManualEntry(needsManual);
         setLowQuality(isLowQualityParse(result));
@@ -210,6 +221,8 @@ export function ReviewClient() {
       };
 
       await putEntry(entry);
+      await rememberMerchantCategory(entry.merchant, entry.category);
+      trackNewEntry(entry.id);
 
       const next = advanceQueue();
       if (next) window.location.reload();
