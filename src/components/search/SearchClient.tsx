@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { EntryRow } from "@/components/entry/EntryRow";
 import { getAllCategories, getAllEntries } from "@/lib/db/entries";
 import { useReloadOnVisible } from "@/hooks/useReloadOnVisible";
@@ -60,37 +60,37 @@ export function SearchClient() {
           placeholder="Search merchant, notes, OCR text…"
           value={filters.query}
           onChange={(e) => updateFilter("query", e.target.value)}
-          className="w-full rounded-xl border border-stub-border bg-stub-card px-4 py-3 text-sm"
+          className="w-full rounded-xl border border-hairline bg-paper-elevated px-4 py-3 text-sm shadow-contact outline-none focus:border-receipt"
         />
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="mb-1 block text-xs text-stub-muted-foreground">From</label>
+            <label className="mb-1 block text-xs text-clay">From</label>
             <input
               type="date"
               value={filters.dateFrom}
               onChange={(e) => updateFilter("dateFrom", e.target.value)}
-              className="w-full rounded-lg border border-stub-border bg-stub-background px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-hairline bg-paper-elevated px-3 py-2.5 text-sm shadow-contact"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-stub-muted-foreground">To</label>
+            <label className="mb-1 block text-xs text-clay">To</label>
             <input
               type="date"
               value={filters.dateTo}
               onChange={(e) => updateFilter("dateTo", e.target.value)}
-              className="w-full rounded-lg border border-stub-border bg-stub-background px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-hairline bg-paper-elevated px-3 py-2.5 text-sm shadow-contact"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="mb-1 block text-xs text-stub-muted-foreground">Category</label>
+            <label className="mb-1 block text-xs text-clay">Category</label>
             <select
               value={filters.category}
               onChange={(e) => updateFilter("category", e.target.value)}
-              className="w-full rounded-lg border border-stub-border bg-stub-background px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-hairline bg-paper-elevated px-3 py-2.5 text-sm shadow-contact"
             >
               <option value="">All</option>
               {categories.map((c) => (
@@ -101,13 +101,13 @@ export function SearchClient() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs text-stub-muted-foreground">Deductible</label>
+            <label className="mb-1 block text-xs text-clay">Deductible</label>
             <select
               value={filters.deductible}
               onChange={(e) =>
                 updateFilter("deductible", e.target.value as SearchFilters["deductible"])
               }
-              className="w-full rounded-lg border border-stub-border bg-stub-background px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-hairline bg-paper-elevated px-3 py-2.5 text-sm shadow-contact"
             >
               <option value="all">All</option>
               <option value="yes">Deductible only</option>
@@ -118,21 +118,21 @@ export function SearchClient() {
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="mb-1 block text-xs text-stub-muted-foreground">Min amount</label>
+            <label className="mb-1 block text-xs text-clay">Min amount</label>
             <input
               type="number"
               value={filters.amountMin}
               onChange={(e) => updateFilter("amountMin", e.target.value)}
-              className="w-full rounded-lg border border-stub-border bg-stub-background px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-hairline bg-paper-elevated px-3 py-2.5 font-mono text-sm shadow-contact"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-stub-muted-foreground">Max amount</label>
+            <label className="mb-1 block text-xs text-clay">Max amount</label>
             <input
               type="number"
               value={filters.amountMax}
               onChange={(e) => updateFilter("amountMax", e.target.value)}
-              className="w-full rounded-lg border border-stub-border bg-stub-background px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-hairline bg-paper-elevated px-3 py-2.5 font-mono text-sm shadow-contact"
             />
           </div>
         </div>
@@ -141,7 +141,7 @@ export function SearchClient() {
           <button
             type="button"
             onClick={clearFilters}
-            className="text-sm text-stub-accent underline"
+            className="text-sm text-receipt underline"
           >
             Clear all filters
           </button>
@@ -149,39 +149,40 @@ export function SearchClient() {
 
         {loading ? (
           <div className="flex justify-center py-8">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-stub-accent border-t-transparent" />
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-receipt border-t-transparent" />
           </div>
         ) : (
           <>
-            <p className="text-xs text-stub-muted-foreground">
+            <p className="text-xs text-clay">
               {results.length} result{results.length !== 1 ? "s" : ""}
             </p>
-            <div className="divide-y divide-stub-border rounded-xl border border-stub-border bg-stub-card">
-              {results.length === 0 ? (
-                <div className="px-4 py-10 text-center">
-                  <p className="font-medium">
-                    {entries.length === 0 && !hasActiveFilters
-                      ? "No entries yet"
-                      : "No matching entries"}
-                  </p>
-                  <p className="mt-1 text-sm text-stub-muted-foreground">
-                    {entries.length === 0 && !hasActiveFilters
-                      ? "Capture a receipt first, then search it here."
-                      : "Try different keywords or clear your filters."}
-                  </p>
-                  {entries.length === 0 && !hasActiveFilters && (
-                    <Link
-                      href="/capture"
-                      className="touch-target mt-4 inline-flex min-h-[44px] items-center text-sm text-stub-accent underline"
-                    >
-                      Go to Capture
-                    </Link>
-                  )}
-                </div>
-              ) : (
-                results.map((entry) => <EntryRow key={entry.id} entry={entry} />)
-              )}
-            </div>
+            {results.length === 0 ? (
+              <EmptyState
+                emoji={entries.length === 0 && !hasActiveFilters ? "🧾" : "🔍"}
+                title={
+                  entries.length === 0 && !hasActiveFilters
+                    ? "No entries yet"
+                    : "No matching entries"
+                }
+                description={
+                  entries.length === 0 && !hasActiveFilters
+                    ? "Capture a receipt first, then search it here."
+                    : "Try different keywords or clear your filters."
+                }
+                actionLabel={
+                  entries.length === 0 && !hasActiveFilters ? "Add screenshot" : undefined
+                }
+                actionHref={
+                  entries.length === 0 && !hasActiveFilters ? "/capture" : undefined
+                }
+              />
+            ) : (
+              <div className="divide-y divide-hairline rounded-2xl bg-paper-elevated shadow-contact">
+                {results.map((entry) => (
+                  <EntryRow key={entry.id} entry={entry} />
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>
