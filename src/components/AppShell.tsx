@@ -1,4 +1,5 @@
-import { BottomNav } from "@/components/BottomNav";
+import { BottomNav, TopNav } from "@/components/BottomNav";
+import { CaptureFab } from "@/components/CaptureFab";
 import { isActive } from "@/lib/features";
 import { TAB_NAV } from "@/lib/nav";
 
@@ -10,14 +11,16 @@ export function AppShell({ children }: AppShellProps) {
   const hasTabs = TAB_NAV.some((item) => isActive(item.feature));
 
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-stub-background text-stub-foreground">
+    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-paper text-ink">
+      <TopNav />
       <main
-        className={`mx-auto w-full max-w-lg flex-1 overflow-x-hidden ${
-          hasTabs ? "pb-[calc(4.5rem+env(safe-area-inset-bottom))]" : ""
+        className={`mx-auto w-full max-w-6xl flex-1 overflow-x-hidden px-4 lg:px-8 ${
+          hasTabs ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8" : ""
         }`}
       >
         {children}
       </main>
+      <CaptureFab />
       <BottomNav />
     </div>
   );

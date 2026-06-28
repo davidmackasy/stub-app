@@ -1,5 +1,6 @@
 // Each key is a page or feature. active=false means it is gated off.
 export const FEATURES = {
+  home: { active: true, label: "Home" },
   capture: { active: true, label: "Capture" },
   review: { active: true, label: "Review parsed entry" },
   entryDetail: { active: true, label: "Entry detail" },

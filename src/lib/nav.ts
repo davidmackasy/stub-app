@@ -4,26 +4,23 @@ export type NavItem = {
   feature: FeatureKey;
   href: string;
   label: string;
-  icon: "capture" | "history" | "search" | "settings";
+  icon: "home" | "history" | "export" | "settings";
 };
 
-/** Bottom-tab items — only shown when their feature is active. */
 export const TAB_NAV: NavItem[] = [
-  { feature: "capture", href: "/capture", label: "Capture", icon: "capture" },
+  { feature: "home", href: "/", label: "Home", icon: "home" },
   { feature: "history", href: "/history", label: "History", icon: "history" },
-  { feature: "search", href: "/search", label: "Search", icon: "search" },
+  { feature: "export", href: "/export", label: "Export", icon: "export" },
   { feature: "settings", href: "/settings", label: "Settings", icon: "settings" },
 ];
 
-/** Routes for gated pages not in the bottom tab bar. */
 export const SECONDARY_ROUTES: { feature: FeatureKey; href: string }[] = [
+  { feature: "capture", href: "/capture" },
   { feature: "review", href: "/review" },
   { feature: "entryDetail", href: "/entry" },
   { feature: "categories", href: "/categories" },
-  { feature: "export", href: "/export" },
+  { feature: "search", href: "/search" },
   { feature: "onboarding", href: "/onboarding" },
   { feature: "paywall", href: "/paywall" },
   { feature: "auth", href: "/auth" },
 ];
-
-export const DEFAULT_ACTIVE_HREF = "/capture";

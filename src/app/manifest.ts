@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Snap it. Log it. Forget about it until tax time.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0a0a0b",
-    theme_color: "#0a0a0b",
+    background_color: "#FAF7F2",
+    theme_color: "#FAF7F2",
     orientation: "portrait",
     icons: [
       {
