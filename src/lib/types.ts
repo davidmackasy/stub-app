@@ -25,6 +25,7 @@ export type Category = {
 };
 
 export const DEFAULT_CURRENCY = "CAD";
+export const UNCATEGORIZED_CATEGORY = "Uncategorized";
 
 export const DEFAULT_CATEGORIES: Omit<Category, "id" | "createdAt">[] = [
   { name: "Meals", isDefaultDeductible: false },
