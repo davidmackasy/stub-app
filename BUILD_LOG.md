@@ -11,3 +11,4 @@ Append-only log of feature activations.
 | 2026-06-28 | categories | activated | Editable categories with totals and default-deductible on new entries |
 | 2026-06-28 | search | activated | Text search plus date, category, deductible, and amount filters |
 | 2026-06-28 | export | activated | CSV/PDF export with date presets, filters, and preview |
+| 2026-06-28 | settings | activated | Currency, tax year, theme, export prefs; account/billing placeholders |

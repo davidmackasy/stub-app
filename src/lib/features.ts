@@ -7,7 +7,7 @@ export const FEATURES = {
   categories: { active: true, label: "Categories" },
   search: { active: true, label: "Search & filter" },
   export: { active: true, label: "Export" },
-  settings: { active: false, label: "Settings" },
+  settings: { active: true, label: "Settings" },
   onboarding: { active: false, label: "Onboarding" },
   // Phase 4 — stays off until everything above is verified
   paywall: { active: false, label: "Billing / paywall" },

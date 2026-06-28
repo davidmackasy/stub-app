@@ -38,3 +38,15 @@
     @apply min-h-[44px] min-w-[44px];
   }
 }
+
+html.theme-light {
+  --color-stub-background: #fafafa;
+  --color-stub-foreground: #18181b;
+  --color-stub-muted: #e4e4e7;
+  --color-stub-muted-foreground: #71717a;
+  --color-stub-border: #d4d4d8;
+  --color-stub-accent: #059669;
+  --color-stub-accent-foreground: #ffffff;
+  --color-stub-card: #ffffff;
+  --color-stub-destructive: #dc2626;
+}

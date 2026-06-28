@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { AppShell } from "@/components/AppShell";
+import { OnboardingRedirect } from "@/components/OnboardingRedirect";
+import { SettingsInit } from "@/components/SettingsInit";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -34,6 +36,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <SettingsInit />
+        <OnboardingRedirect />
         <AppShell>{children}</AppShell>
       </body>
     </html>
