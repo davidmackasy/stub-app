@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ComingSoon } from "@/components/ComingSoon";
 import { PageHeader } from "@/components/PageHeader";
-import { FieldLabel, FormInput } from "@/components/review/ReviewFields";
+import { FieldLabel, FormInput, LowConfidenceField } from "@/components/review/ReviewFields";
 import { isActive } from "@/lib/features";
 import {
   advanceQueue,
@@ -16,7 +16,7 @@ import {
 } from "@/lib/capture-session";
 import { deleteImage, getAllCategories, getImage, putEntry } from "@/lib/db/entries";
 import { newId } from "@/lib/id";
-import { parseReceiptImage } from "@/lib/parse";
+import { parseReceiptImage, shouldRouteToManualEntry } from "@/lib/parse";
 import type { ParsedReceipt } from "@/lib/parse";
 import {
   createManualParsedReceipt,
@@ -32,6 +32,8 @@ type FormState = {
   total: string;
   taxAmount: string;
   category: string;
+  currency: string;
+  paymentMethod: string;
 };
 
 export function ReviewClient() {
@@ -46,6 +48,7 @@ export function ReviewClient() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [parseFailed, setParseFailed] = useState(false);
+  const [manualEntry, setManualEntry] = useState(false);
   const [lowQuality, setLowQuality] = useState(false);
   const [parseAttempt, setParseAttempt] = useState(0);
 
@@ -60,6 +63,7 @@ export function ReviewClient() {
 
     setParsing(true);
     setParseFailed(false);
+    setManualEntry(false);
     setLowQuality(false);
     setError(null);
 
@@ -79,16 +83,25 @@ export function ReviewClient() {
         const result = await parseReceiptImage(blob, settings.defaultCategory);
         if (signal.cancelled) return;
 
+        const needsManual = shouldRouteToManualEntry(result);
         setParsed(result);
-        setForm(parsedToForm(result));
+        const formData = parsedToForm(result);
+        if (!formData.currency) formData.currency = settings.defaultCurrency;
+        setForm(formData);
+        setManualEntry(needsManual);
         setLowQuality(isLowQualityParse(result));
         setParseFailed(false);
       } catch {
         if (signal.cancelled) return;
         const fallback = createManualParsedReceipt(settings.defaultCategory);
         setParsed(fallback);
-        setForm(parsedToForm(fallback));
+        setForm({
+          ...parsedToForm(fallback),
+          currency: settings.defaultCurrency,
+          paymentMethod: "",
+        });
         setParseFailed(true);
+        setManualEntry(true);
       }
     } catch {
       if (!signal.cancelled) setError("Could not load image.");
@@ -156,7 +169,13 @@ export function ReviewClient() {
       const total = parseFloat(form.total);
       const taxAmount = form.taxAmount ? parseFloat(form.taxAmount) : null;
 
-      if (Number.isNaN(total)) {
+      if (!form.merchant.trim()) {
+        setError("Enter a merchant name.");
+        setSaving(false);
+        return;
+      }
+
+      if (Number.isNaN(total) || total <= 0) {
         setError("Enter a valid total amount.");
         setSaving(false);
         return;
@@ -177,16 +196,16 @@ export function ReviewClient() {
         id: newId("entry"),
         createdAt: new Date().toISOString(),
         purchasedAt: purchasedAt.toISOString(),
-        merchant: form.merchant.trim() || "Unknown merchant",
+        merchant: form.merchant.trim(),
         total,
-        currency: settings.defaultCurrency,
+        currency: form.currency.trim() || settings.defaultCurrency,
         taxAmount: taxAmount !== null && !Number.isNaN(taxAmount) ? taxAmount : null,
         category: form.category,
-        paymentMethod: null,
+        paymentMethod: form.paymentMethod.trim() || null,
         notes: null,
         sourceImageRef: imageId,
         rawText: parsed.rawText,
-        status: "confirmed",
+        status: manualEntry || lowQuality ? "needs_review" : "confirmed",
         isTaxDeductible: matchedCat?.isDefaultDeductible ?? null,
       };
 
@@ -219,11 +238,14 @@ export function ReviewClient() {
       <div className="mt-6 min-h-[320px] lg:grid lg:grid-cols-2 lg:gap-8">
         <div>
           {imageUrl && (
-            <img
-              src={imageUrl}
-              alt="Receipt source"
-              className="w-full rounded-2xl bg-paper-elevated object-contain shadow-ambient"
-            />
+            <div className="rounded-2xl border border-hairline bg-paper-elevated p-3 shadow-contact">
+              <p className="mb-2 text-xs uppercase tracking-wide text-clay">Source image</p>
+              <img
+                src={imageUrl}
+                alt="Receipt source"
+                className="max-h-[420px] w-full rounded-xl object-contain"
+              />
+            </div>
           )}
         </div>
 
@@ -231,7 +253,7 @@ export function ReviewClient() {
           {parsing && (
             <div className="flex min-h-[280px] flex-col items-center justify-center">
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-receipt border-t-transparent" />
-              <p className="mt-4 text-sm text-clay">Parsing receipt…</p>
+              <p className="mt-4 text-sm text-clay">Reading receipt…</p>
             </div>
           )}
 
@@ -266,36 +288,63 @@ export function ReviewClient() {
                 </div>
               )}
 
-              {!parseFailed && lowQuality && (
-                <div className="rounded-xl border border-sage/30 bg-sage/10 px-4 py-3" role="status">
-                  <p className="text-sm text-sage">Low read quality — verify each field</p>
+              {!parseFailed && manualEntry && (
+                <div className="rounded-xl border border-receipt/30 bg-receipt/5 px-4 py-3" role="alert">
+                  <p className="text-sm text-receipt">Couldn&apos;t read this clearly</p>
+                  <p className="mt-1 text-sm text-clay">
+                    Verify each field against the image — nothing will save without your confirmation.
+                  </p>
                 </div>
               )}
 
-              <div>
+              {!parseFailed && !manualEntry && lowQuality && (
+                <div className="rounded-xl border border-sage/30 bg-sage/10 px-4 py-3" role="status">
+                  <p className="text-sm text-sage">Low read quality — verify highlighted fields</p>
+                </div>
+              )}
+
+              <LowConfidenceField lowConfidence={parsed.merchant.confidence === "low"}>
                 <FieldLabel htmlFor="merchant" label="Merchant" confidence={parsed.merchant.confidence} />
                 <FormInput
                   id="merchant"
                   value={form.merchant}
                   onChange={(v) => setForm({ ...form, merchant: v })}
                   lowConfidence={parsed.merchant.confidence === "low"}
+                  placeholder="Store or vendor name"
                 />
-              </div>
+              </LowConfidenceField>
 
-              <div>
-                <FieldLabel htmlFor="purchasedAt" label="Purchase date" confidence={parsed.purchasedAt.confidence} />
-                <FormInput
-                  id="purchasedAt"
-                  type="date"
-                  mono
-                  value={form.purchasedAt}
-                  onChange={(v) => setForm({ ...form, purchasedAt: v })}
-                  lowConfidence={parsed.purchasedAt.confidence === "low"}
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <LowConfidenceField lowConfidence={parsed.purchasedAt.confidence === "low"}>
+                  <FieldLabel
+                    htmlFor="purchasedAt"
+                    label="Purchase date"
+                    confidence={parsed.purchasedAt.confidence}
+                  />
+                  <FormInput
+                    id="purchasedAt"
+                    type="date"
+                    mono
+                    value={form.purchasedAt}
+                    onChange={(v) => setForm({ ...form, purchasedAt: v })}
+                    lowConfidence={parsed.purchasedAt.confidence === "low"}
+                  />
+                </LowConfidenceField>
+                <div>
+                  <FieldLabel htmlFor="currency" label="Currency" confidence={parsed.currency.confidence} />
+                  <FormInput
+                    id="currency"
+                    mono
+                    value={form.currency}
+                    onChange={(v) => setForm({ ...form, currency: v.toUpperCase() })}
+                    lowConfidence={parsed.currency.confidence === "low"}
+                    placeholder="CAD"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div>
+                <LowConfidenceField lowConfidence={parsed.total.confidence === "low"}>
                   <FieldLabel htmlFor="total" label="Total" confidence={parsed.total.confidence} />
                   <FormInput
                     id="total"
@@ -304,9 +353,10 @@ export function ReviewClient() {
                     value={form.total}
                     onChange={(v) => setForm({ ...form, total: v })}
                     lowConfidence={parsed.total.confidence === "low"}
+                    placeholder="0.00"
                   />
-                </div>
-                <div>
+                </LowConfidenceField>
+                <LowConfidenceField lowConfidence={parsed.taxAmount.confidence === "low"}>
                   <FieldLabel htmlFor="taxAmount" label="Tax" confidence={parsed.taxAmount.confidence} />
                   <FormInput
                     id="taxAmount"
@@ -315,8 +365,9 @@ export function ReviewClient() {
                     value={form.taxAmount}
                     onChange={(v) => setForm({ ...form, taxAmount: v })}
                     lowConfidence={parsed.taxAmount.confidence === "low"}
+                    placeholder="Optional"
                   />
-                </div>
+                </LowConfidenceField>
               </div>
 
               <div>
@@ -325,8 +376,10 @@ export function ReviewClient() {
                   id="category"
                   value={form.category}
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  className={`w-full min-h-[44px] rounded-xl border bg-paper-elevated px-3 py-2.5 text-sm shadow-contact outline-none focus:border-receipt ${
-                    parsed.category.confidence === "low" ? "border-receipt/40" : "border-hairline"
+                  className={`w-full min-h-[48px] rounded-xl border bg-paper px-3 py-3 text-sm shadow-contact outline-none focus:border-receipt ${
+                    parsed.category.confidence === "low"
+                      ? "border-receipt/50 bg-receipt/[0.04] ring-2 ring-receipt/15"
+                      : "border-hairline"
                   }`}
                 >
                   {[...new Set([...categories, form.category])].map((cat) => (
@@ -336,6 +389,17 @@ export function ReviewClient() {
                   ))}
                 </select>
               </div>
+
+              {parsed.paymentMethod.value && (
+                <div>
+                  <FieldLabel htmlFor="paymentMethod" label="Payment" />
+                  <FormInput
+                    id="paymentMethod"
+                    value={form.paymentMethod}
+                    onChange={(v) => setForm({ ...form, paymentMethod: v })}
+                  />
+                </div>
+              )}
 
               {error && (
                 <p className="text-sm text-receipt" role="alert">
