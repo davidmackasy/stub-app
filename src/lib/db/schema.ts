@@ -1,8 +1,9 @@
 import type { DBSchema, IDBPDatabase } from "idb";
 import type { Category, SpendEntry } from "@/lib/types";
+import type { AppSettings } from "@/lib/settings-types";
 
 export const DB_NAME = "stub";
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export interface StubDB extends DBSchema {
   entries: {
@@ -26,6 +27,10 @@ export interface StubDB extends DBSchema {
       blob: Blob;
       createdAt: string;
     };
+  };
+  settings: {
+    key: string;
+    value: AppSettings;
   };
 }
 

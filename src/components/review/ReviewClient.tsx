@@ -17,7 +17,8 @@ import { deleteImage, getAllCategories, putEntry } from "@/lib/db/entries";
 import { newId } from "@/lib/id";
 import { parseReceiptImage } from "@/lib/parse";
 import type { ParsedReceipt } from "@/lib/parse";
-import { DEFAULT_CURRENCY, type SpendEntry } from "@/lib/types";
+import { getSettings } from "@/lib/settings";
+import type { SpendEntry } from "@/lib/types";
 
 type FormState = {
   merchant: string;
@@ -66,7 +67,8 @@ export function ReviewClient() {
         objectUrl = URL.createObjectURL(blob);
         setImageUrl(objectUrl);
 
-        const result = await parseReceiptImage(blob);
+        const settings = await getSettings();
+        const result = await parseReceiptImage(blob, settings.defaultCategory);
         if (cancelled) return;
 
         setParsed(result);
@@ -157,6 +159,7 @@ export function ReviewClient() {
         return;
       }
 
+      const settings = await getSettings();
       const cats = await getAllCategories();
       const matchedCat = cats.find((c) => c.name === form.category);
 
@@ -166,7 +169,7 @@ export function ReviewClient() {
         purchasedAt: purchasedAt.toISOString(),
         merchant: form.merchant.trim() || "Unknown merchant",
         total,
-        currency: DEFAULT_CURRENCY,
+        currency: settings.defaultCurrency,
         taxAmount: taxAmount !== null && !Number.isNaN(taxAmount) ? taxAmount : null,
         category: form.category,
         paymentMethod: null,

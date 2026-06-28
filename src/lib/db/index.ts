@@ -1,5 +1,6 @@
 import { openDB, type IDBPDatabase } from "idb";
 import { DEFAULT_CATEGORIES } from "@/lib/types";
+import { DEFAULT_SETTINGS } from "@/lib/settings-types";
 import { DB_NAME, DB_VERSION, type StubDB, type StubDatabase } from "./schema";
 
 let dbPromise: Promise<StubDatabase> | null = null;
@@ -27,6 +28,12 @@ async function seedCategories(db: IDBPDatabase<StubDB>) {
   await tx.done;
 }
 
+async function seedSettings(db: IDBPDatabase<StubDB>) {
+  const existing = await db.get("settings", "app");
+  if (existing) return;
+  await db.put("settings", DEFAULT_SETTINGS);
+}
+
 export async function getDb(): Promise<StubDatabase> {
   if (!isBrowser()) {
     return Promise.reject(new Error("IndexedDB is only available in the browser"));
@@ -50,9 +57,14 @@ export async function getDb(): Promise<StubDatabase> {
         if (!db.objectStoreNames.contains("images")) {
           db.createObjectStore("images", { keyPath: "id" });
         }
+
+        if (!db.objectStoreNames.contains("settings")) {
+          db.createObjectStore("settings", { keyPath: "id" });
+        }
       },
     }).then(async (db) => {
       await seedCategories(db);
+      await seedSettings(db);
       return db;
     });
   }

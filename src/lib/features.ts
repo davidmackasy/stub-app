@@ -6,7 +6,7 @@ export const FEATURES = {
   history: { active: true, label: "History" },
   categories: { active: true, label: "Categories" },
   search: { active: true, label: "Search & filter" },
-  export: { active: false, label: "Export" },
+  export: { active: true, label: "Export" },
   settings: { active: false, label: "Settings" },
   onboarding: { active: false, label: "Onboarding" },
   // Phase 4 — stays off until everything above is verified
