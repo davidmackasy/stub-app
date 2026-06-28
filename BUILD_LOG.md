@@ -18,3 +18,4 @@ Append-only log of feature activations.
 
 | Date | Fix | Notes |
 |------|-----|-------|
+| 2026-06-28 | review parsing | Retry state on failure, manual fields for garbage/non-receipt images, no blank screen |

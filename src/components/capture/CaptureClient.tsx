@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { startCaptureQueue } from "@/lib/capture-session";
 import { storeImage } from "@/lib/db/entries";
+import { validateImageFiles } from "@/lib/image-validation";
 import { newId } from "@/lib/id";
 
 export function CaptureClient() {
@@ -21,22 +22,29 @@ export function CaptureClient() {
     setError(null);
 
     try {
-      const imageIds: string[] = [];
+      const { valid, errors } = validateImageFiles(Array.from(files));
 
-      for (const file of Array.from(files)) {
-        if (!file.type.startsWith("image/")) continue;
+      if (valid.length === 0) {
+        setError(errors[0] ?? "Please select a valid image file.");
+        return;
+      }
+
+      const imageIds: string[] = [];
+      for (const file of valid) {
         const id = newId("img");
         await storeImage(id, file);
         imageIds.push(id);
       }
 
-      if (imageIds.length === 0) {
-        setError("Please select image files only.");
-        return;
-      }
-
       startCaptureQueue(imageIds);
       router.push("/review");
+
+      if (errors.length > 0) {
+        sessionStorage.setItem(
+          "stub-capture-warnings",
+          `${errors.length} file(s) skipped: ${errors.join(" ")}`
+        );
+      }
     } catch {
       setError("Could not process images. Please try again.");
     } finally {
@@ -88,6 +96,10 @@ export function CaptureClient() {
           </button>
         </div>
 
+        <p className="mt-4 text-center text-xs text-stub-muted-foreground">
+          JPEG, PNG, or WebP · max 15 MB each
+        </p>
+
         {error && (
           <p className="mt-4 text-center text-sm text-stub-destructive" role="alert">
             {error}
@@ -97,7 +109,7 @@ export function CaptureClient() {
         <input
           ref={cameraRef}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp,image/gif"
           capture="environment"
           className="hidden"
           onChange={(e) => handleFiles(e.target.files)}
@@ -105,7 +117,7 @@ export function CaptureClient() {
         <input
           ref={galleryRef}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp,image/gif"
           multiple
           className="hidden"
           onChange={(e) => handleFiles(e.target.files)}
