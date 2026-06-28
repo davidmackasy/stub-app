@@ -34,3 +34,4 @@ Append-only log of feature activations.
 | home | verified | HeroCard, receipt tape, SummaryPanel, empty state, FAB + tabs |
 | capture | restyled | Drag-drop zone, styled buttons, validation messages |
 | review | restyled | Two-column layout, editable monospace fields, retry/manual fallback |
+| entry detail | restyled | Edit/delete/recategorize, sage tax-flag toggle |

@@ -41,7 +41,7 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
   if (loading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-stub-accent border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-receipt border-t-transparent" />
       </div>
     );
   }
@@ -50,9 +50,9 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
     return (
       <>
         <PageHeader feature="entryDetail" title="Not found" />
-        <div className="px-4 py-8 text-center text-sm text-stub-muted-foreground">
+        <div className="px-4 py-8 text-center text-sm text-clay">
           Entry not found.{" "}
-          <Link href="/history" className="text-stub-accent underline">
+          <Link href="/history" className="text-receipt underline">
             Back to history
           </Link>
         </div>
@@ -112,12 +112,12 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
         subtitle={`${formatDate(entry.purchasedAt)} · ${formatMoney(entry.total, entry.currency)}`}
       />
 
-      <div className="px-4 pb-8">
+      <div className="py-6 pb-8 lg:py-8">
         {imageUrl && (
           <img
             src={imageUrl}
             alt="Source receipt"
-            className="mb-5 max-h-72 w-full rounded-xl bg-stub-muted object-contain"
+            className="mb-5 max-h-72 w-full rounded-2xl bg-paper-elevated object-contain shadow-ambient"
           />
         )}
 
@@ -138,14 +138,14 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="touch-target w-full rounded-xl border border-stub-border py-3 font-medium"
+              className="touch-target w-full rounded-xl border border-hairline py-3 font-medium"
             >
               Edit
             </button>
             <button
               type="button"
               onClick={handleDuplicate}
-              className="touch-target w-full rounded-xl border border-stub-border py-3 font-medium"
+              className="touch-target w-full rounded-xl border border-hairline py-3 font-medium"
             >
               Duplicate
             </button>
@@ -154,16 +154,18 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
               onClick={toggleDeductible}
               className={`touch-target w-full rounded-xl border py-3 font-medium ${
                 entry.isTaxDeductible
-                  ? "border-stub-accent bg-stub-accent/10 text-stub-accent"
-                  : "border-stub-border"
+                  ? "border-sage bg-sage/10 text-sage"
+                  : "border-hairline"
               }`}
             >
-              {entry.isTaxDeductible ? "Tax deductible ✓" : "Mark tax deductible"}
+              {entry.isTaxDeductible
+                ? "Likely deductible — review ✓"
+                : "Flag for tax review"}
             </button>
             <button
               type="button"
               onClick={handleDelete}
-              className="touch-target w-full rounded-xl border border-stub-destructive/50 py-3 font-medium text-stub-destructive"
+              className="touch-target w-full rounded-xl border border-receipt/40 py-3 font-medium text-receipt"
             >
               Delete
             </button>
@@ -188,11 +190,11 @@ function ViewFields({ entry }: { entry: SpendEntry }) {
   ];
 
   return (
-    <dl className="divide-y divide-stub-border rounded-xl border border-stub-border bg-stub-card">
+    <dl className="divide-y divide-hairline rounded-xl border border-hairline bg-paper-elevated">
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between px-4 py-3 text-sm">
-          <dt className="text-stub-muted-foreground">{label}</dt>
-          <dd className="font-medium">{value}</dd>
+          <dt className="text-clay">{label}</dt>
+          <dd className={`${label === "Total" || label === "Tax" ? "font-mono text-receipt" : ""}`}>{value}</dd>
         </div>
       ))}
     </dl>
@@ -258,7 +260,7 @@ function EditForm({ entry, categories, saving, onCancel, onSave }: EditFormProps
           id="edit-category"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="w-full rounded-lg border border-stub-border bg-stub-background px-3 py-2.5 text-sm"
+          className="w-full rounded-lg border border-hairline bg-paper px-3 py-2.5 text-sm"
         >
           {[...new Set([...categories, category])].map((c) => (
             <option key={c} value={c}>
@@ -274,7 +276,7 @@ function EditForm({ entry, categories, saving, onCancel, onSave }: EditFormProps
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={3}
-          className="w-full rounded-lg border border-stub-border bg-stub-background px-3 py-2.5 text-sm"
+          className="w-full rounded-lg border border-hairline bg-paper px-3 py-2.5 text-sm"
         />
       </div>
       <div className="flex gap-3">
@@ -282,14 +284,14 @@ function EditForm({ entry, categories, saving, onCancel, onSave }: EditFormProps
           type="button"
           disabled={saving}
           onClick={submit}
-          className="flex-1 rounded-xl bg-stub-accent py-3 font-semibold text-stub-accent-foreground"
+          className="flex-1 rounded-xl bg-receipt py-3 text-sm text-paper shadow-receipt"
         >
           Save
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="flex-1 rounded-xl border border-stub-border py-3 font-medium"
+          className="flex-1 rounded-xl border border-hairline py-3 font-medium"
         >
           Cancel
         </button>
