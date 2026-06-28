@@ -7,3 +7,6 @@ Append-only log of feature activations.
 | 2026-06-28 | capture | activated | Camera + gallery upload, multi-select queue, routes to /review for parsing |
 | 2026-06-28 | review | activated | Editable parsed fields, confidence flags, confirm saves to IndexedDB, discard removes image |
 | 2026-06-28 | entryDetail | activated | Full entry view with edit, duplicate, delete, tax-deductible toggle |
+| 2026-06-28 | history | activated | Monthly grouped list with totals and EntryRow navigation |
+| 2026-06-28 | categories | activated | Editable categories with totals and default-deductible on new entries |
+| 2026-06-28 | search | activated | Text search plus date, category, deductible, and amount filters |

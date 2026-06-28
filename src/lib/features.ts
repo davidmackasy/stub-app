@@ -5,7 +5,7 @@ export const FEATURES = {
   entryDetail: { active: true, label: "Entry detail" },
   history: { active: true, label: "History" },
   categories: { active: true, label: "Categories" },
-  search: { active: false, label: "Search & filter" },
+  search: { active: true, label: "Search & filter" },
   export: { active: false, label: "Export" },
   settings: { active: false, label: "Settings" },
   onboarding: { active: false, label: "Onboarding" },
