@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
-import { EntryRow } from "@/components/entry/EntryRow";
+import { EntryRow, ReceiptDivider, ReceiptTape } from "@/components/entry/EntryRow";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { HeroCard } from "@/components/ui/HeroCard";
 import { getAllCategories, getAllEntries, getImage } from "@/lib/db/entries";
 import {
   downloadBlob,
@@ -57,6 +59,7 @@ export function ExportClient() {
   );
 
   const total = preview.reduce((sum, e) => sum + e.total, 0);
+  const currency = preview[0]?.currency ?? entries[0]?.currency ?? "CAD";
 
   function updateFilter<K extends keyof ExportFilters>(key: K, value: ExportFilters[K]) {
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -71,26 +74,30 @@ export function ExportClient() {
 
   async function handlePdfExport() {
     setExporting(true);
-    const pdf = await entriesToPdf(
-      preview,
-      getImage,
-      exportSettings.includeImages
-    );
+    const pdf = await entriesToPdf(preview, getImage, exportSettings.includeImages);
     downloadBlob(pdf, `stub-export-${Date.now()}.pdf`, "application/pdf");
     setExporting(false);
   }
 
   return (
-    <>
-      <PageHeader
-        feature="export"
-        title="Export"
-        subtitle="CSV and PDF for tax time"
-      />
+    <div className="py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:py-8">
+      <div>
+        <PageHeader
+          feature="export"
+          title="Export"
+          subtitle="Build your tax-ready statement"
+        />
 
-      <div className="space-y-4 px-4 pb-8">
-        <div>
-          <p className="mb-2 text-xs font-medium text-stub-muted-foreground">Date range</p>
+        <div className="mt-6">
+          <HeroCard
+            label="Statement total"
+            amount={formatMoney(total, currency)}
+            subtitle={`${preview.length} entr${preview.length === 1 ? "y" : "ies"} in range`}
+          />
+        </div>
+
+        <div className="mt-8 space-y-4">
+          <p className="text-sm text-clay">Date range</p>
           <div className="flex flex-wrap gap-2">
             {(
               [
@@ -104,113 +111,99 @@ export function ExportClient() {
                 key={value}
                 type="button"
                 onClick={() => updateFilter("preset", value as DatePreset)}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium ${
+                className={`rounded-full px-3 py-1.5 text-xs ${
                   filters.preset === value
-                    ? "bg-stub-accent text-stub-accent-foreground"
-                    : "bg-stub-muted text-stub-muted-foreground"
+                    ? "bg-receipt text-paper shadow-receipt"
+                    : "bg-paper-elevated text-clay shadow-contact"
                 }`}
               >
                 {label}
               </button>
             ))}
           </div>
-        </div>
 
-        {filters.preset === "custom" && (
+          {filters.preset === "custom" && (
+            <div className="grid grid-cols-2 gap-3">
+              <input
+                type="date"
+                value={filters.dateFrom}
+                onChange={(e) => updateFilter("dateFrom", e.target.value)}
+                className="rounded-xl border border-hairline bg-paper-elevated px-3 py-2.5 font-mono text-sm shadow-contact"
+              />
+              <input
+                type="date"
+                value={filters.dateTo}
+                onChange={(e) => updateFilter("dateTo", e.target.value)}
+                className="rounded-xl border border-hairline bg-paper-elevated px-3 py-2.5 font-mono text-sm shadow-contact"
+              />
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
-            <input
-              type="date"
-              value={filters.dateFrom}
-              onChange={(e) => updateFilter("dateFrom", e.target.value)}
-              className="rounded-lg border border-stub-border bg-stub-background px-3 py-2 text-sm"
-            />
-            <input
-              type="date"
-              value={filters.dateTo}
-              onChange={(e) => updateFilter("dateTo", e.target.value)}
-              className="rounded-lg border border-stub-border bg-stub-background px-3 py-2 text-sm"
-            />
+            <select
+              value={filters.category}
+              onChange={(e) => updateFilter("category", e.target.value)}
+              className="rounded-xl border border-hairline bg-paper-elevated px-3 py-2.5 text-sm shadow-contact"
+            >
+              <option value="">All categories</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <select
+              value={filters.deductible}
+              onChange={(e) =>
+                updateFilter("deductible", e.target.value as ExportFilters["deductible"])
+              }
+              className="rounded-xl border border-hairline bg-paper-elevated px-3 py-2.5 text-sm shadow-contact"
+            >
+              <option value="all">All entries</option>
+              <option value="yes">Flagged only</option>
+              <option value="no">Not flagged</option>
+            </select>
           </div>
-        )}
-
-        <div className="grid grid-cols-2 gap-3">
-          <select
-            value={filters.category}
-            onChange={(e) => updateFilter("category", e.target.value)}
-            className="rounded-lg border border-stub-border bg-stub-background px-3 py-2 text-sm"
-          >
-            <option value="">All categories</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <select
-            value={filters.deductible}
-            onChange={(e) =>
-              updateFilter("deductible", e.target.value as ExportFilters["deductible"])
-            }
-            className="rounded-lg border border-stub-border bg-stub-background px-3 py-2 text-sm"
-          >
-            <option value="all">All entries</option>
-            <option value="yes">Deductible only</option>
-            <option value="no">Non-deductible</option>
-          </select>
         </div>
 
-        <div className="rounded-xl border border-stub-border bg-stub-card p-4">
-          <p className="text-xs font-medium uppercase text-stub-muted-foreground">
-            What&apos;s included
-          </p>
-          <p className="mt-2 text-2xl font-bold">{preview.length} entries</p>
-          <p className="text-sm text-stub-muted-foreground">
-            Total: {formatMoney(total)}
-          </p>
+        <div className="mt-8">
+          <p className="mb-3 text-sm text-clay">What&apos;s included</p>
+          {loading ? (
+            <div className="flex justify-center py-8">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-receipt border-t-transparent" />
+            </div>
+          ) : entries.length === 0 ? (
+            <EmptyState
+              emoji="📤"
+              title="Nothing to export yet"
+              description="Save some receipts first, then come back for tax time."
+              actionLabel="Add screenshot"
+              actionHref="/capture"
+            />
+          ) : preview.length === 0 ? (
+            <EmptyState
+              emoji="📅"
+              title="No entries in this range"
+              description="Adjust the date range or filters to include saved receipts."
+            />
+          ) : (
+            <ReceiptTape>
+              {preview.slice(0, 8).map((entry, index) => (
+                <div key={entry.id}>
+                  {index > 0 && <ReceiptDivider />}
+                  <EntryRow entry={entry} index={index} showTaxBadge />
+                </div>
+              ))}
+            </ReceiptTape>
+          )}
         </div>
 
-        {loading ? (
-          <div className="flex justify-center py-4">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-stub-accent border-t-transparent" />
-          </div>
-        ) : entries.length === 0 ? (
-          <div className="rounded-xl border border-stub-border bg-stub-card px-4 py-10 text-center">
-            <p className="text-4xl" aria-hidden>
-              📤
-            </p>
-            <p className="mt-4 font-medium">Nothing to export yet</p>
-            <p className="mt-1 text-sm text-stub-muted-foreground">
-              Save some receipts first, then come back for tax time.
-            </p>
-          </div>
-        ) : (
-          <div className="max-h-64 divide-y divide-stub-border overflow-y-auto rounded-xl border border-stub-border bg-stub-card">
-            {preview.length === 0 ? (
-              <div className="px-4 py-10 text-center">
-                <p className="font-medium">No entries in this range</p>
-                <p className="mt-1 text-sm text-stub-muted-foreground">
-                  Adjust the date range or filters to include saved receipts.
-                </p>
-              </div>
-            ) : (
-              preview.slice(0, 10).map((entry) => (
-                <EntryRow key={entry.id} entry={entry} />
-              ))
-            )}
-            {preview.length > 10 && (
-              <p className="px-4 py-2 text-center text-xs text-stub-muted-foreground">
-                + {preview.length - 10} more in export
-              </p>
-            )}
-          </div>
-        )}
-
-        <div className="flex flex-col gap-3 pt-2">
+        <div className="mt-8 flex flex-col gap-3">
           <button
             type="button"
             disabled={exporting || preview.length === 0}
             onClick={handleCsvExport}
-            className="touch-target rounded-xl bg-stub-accent py-3.5 font-semibold text-stub-accent-foreground disabled:opacity-50"
+            className="touch-target rounded-xl bg-receipt py-3.5 text-sm text-paper shadow-receipt disabled:opacity-50"
           >
             Export CSV
           </button>
@@ -218,12 +211,24 @@ export function ExportClient() {
             type="button"
             disabled={exporting || preview.length === 0}
             onClick={handlePdfExport}
-            className="touch-target rounded-xl border border-stub-border py-3.5 font-medium disabled:opacity-50"
+            className="touch-target rounded-xl border border-hairline bg-paper-elevated py-3.5 text-sm text-ink shadow-contact disabled:opacity-50"
           >
             Export PDF
           </button>
+          <p className="text-xs leading-relaxed text-clay">
+            PDF includes a summary table, receipt thumbnails where available, and a
+            disclaimer: flagged items are for review only — not professional tax advice.
+          </p>
         </div>
       </div>
-    </>
+
+      <aside className="hidden lg:block">
+        <div className="sticky top-6 rounded-2xl bg-paper-elevated p-5 shadow-ambient">
+          <p className="text-sm text-clay">Export summary</p>
+          <p className="mt-2 font-mono text-3xl text-receipt">{formatMoney(total, currency)}</p>
+          <p className="mt-4 text-sm text-clay">{preview.length} lines with source proof attached</p>
+        </div>
+      </aside>
+    </div>
   );
 }

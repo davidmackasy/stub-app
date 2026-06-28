@@ -150,9 +150,15 @@ export async function entriesToPdf(
   doc.setFontSize(10);
   doc.text(`Generated ${new Date().toLocaleDateString("en-CA")}`, 14, 26);
   doc.text(`${entries.length} entries`, 14, 32);
+  doc.setFontSize(8);
+  doc.text(
+    "Flagged items are for review only — not a substitute for professional tax advice.",
+    14,
+    38
+  );
 
   autoTable(doc, {
-    startY: 38,
+    startY: 44,
     head: [["Date", "Merchant", "Category", "Total", "Tax", "Deductible"]],
     body: entries.map((e) => [
       e.purchasedAt.slice(0, 10),

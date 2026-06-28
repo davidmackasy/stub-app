@@ -36,3 +36,4 @@ Append-only log of feature activations.
 | review | restyled | Two-column layout, editable monospace fields, retry/manual fallback |
 | entry detail | restyled | Edit/delete/recategorize, sage tax-flag toggle |
 | history + tax mode | restyled | Search/filter, tax mode toggle, sage badges, disclaimer |
+| export | restyled | HeroCard, accountant line, preview, PDF disclaimer |
