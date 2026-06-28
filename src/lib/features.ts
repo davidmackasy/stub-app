@@ -4,7 +4,7 @@ export const FEATURES = {
   review: { active: true, label: "Review parsed entry" },
   entryDetail: { active: true, label: "Entry detail" },
   history: { active: true, label: "History" },
-  categories: { active: false, label: "Categories" },
+  categories: { active: true, label: "Categories" },
   search: { active: false, label: "Search & filter" },
   export: { active: false, label: "Export" },
   settings: { active: false, label: "Settings" },

@@ -157,6 +157,9 @@ export function ReviewClient() {
         return;
       }
 
+      const cats = await getAllCategories();
+      const matchedCat = cats.find((c) => c.name === form.category);
+
       const entry: SpendEntry = {
         id: newId("entry"),
         createdAt: new Date().toISOString(),
@@ -171,7 +174,7 @@ export function ReviewClient() {
         sourceImageRef: imageId,
         rawText: parsed.rawText,
         status: "confirmed",
-        isTaxDeductible: null,
+        isTaxDeductible: matchedCat?.isDefaultDeductible ?? null,
       };
 
       await putEntry(entry);
