@@ -14,16 +14,16 @@ export function CaptureClient() {
   const galleryRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
 
-  async function handleFiles(files: FileList | null) {
-    if (!files || files.length === 0) return;
+  async function processFiles(files: File[]) {
+    if (files.length === 0) return;
 
     setBusy(true);
     setError(null);
 
     try {
-      const { valid, errors } = validateImageFiles(Array.from(files));
-
+      const { valid, errors } = validateImageFiles(files);
       if (valid.length === 0) {
         setError(errors[0] ?? "Please select a valid image file.");
         return;
@@ -38,13 +38,6 @@ export function CaptureClient() {
 
       startCaptureQueue(imageIds);
       router.push("/review");
-
-      if (errors.length > 0) {
-        sessionStorage.setItem(
-          "stub-capture-warnings",
-          `${errors.length} file(s) skipped: ${errors.join(" ")}`
-        );
-      }
     } catch {
       setError("Could not process images. Please try again.");
     } finally {
@@ -54,75 +47,90 @@ export function CaptureClient() {
     }
   }
 
+  function handleFiles(files: FileList | null) {
+    if (!files) return;
+    processFiles(Array.from(files));
+  }
+
   return (
-    <>
+    <div className="py-6 lg:py-8">
       <PageHeader
         feature="capture"
-        title="Capture"
-        subtitle="Snap a receipt or upload a screenshot"
+        title="Add screenshot"
+        subtitle="Drop a receipt image or use your camera"
       />
 
-      <div className="px-4 py-6">
-        <div className="rounded-2xl border border-stub-border bg-stub-card p-6 text-center">
-          <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-stub-muted">
-            <span className="text-4xl" aria-hidden>
-              📷
-            </span>
-          </div>
-          <h2 className="text-lg font-semibold">Snap your first receipt</h2>
-          <p className="mt-2 text-sm text-stub-muted-foreground">
-            Take a photo or upload screenshots from your gallery. Select multiple
-            to queue them for review.
-          </p>
+      <div
+        className={`mt-6 rounded-2xl border-2 border-dashed bg-paper-elevated p-8 text-center shadow-contact transition-colors ${
+          dragOver ? "border-receipt bg-receipt/5" : "border-hairline"
+        }`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragOver(false);
+          processFiles(Array.from(e.dataTransfer.files));
+        }}
+      >
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-[#F7E8DF] to-[#EFD5C8] shadow-contact">
+          <span className="text-3xl" aria-hidden>
+            📷
+          </span>
         </div>
+        <p className="mt-5 text-lg text-ink">Drop screenshot here</p>
+        <p className="mt-2 text-sm text-clay">JPEG, PNG, or WebP · max 15 MB each</p>
 
-        <div className="mt-6 flex flex-col gap-3">
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <button
             type="button"
             disabled={busy}
             onClick={() => cameraRef.current?.click()}
-            className="touch-target flex w-full items-center justify-center gap-2 rounded-xl bg-stub-accent px-4 py-4 text-base font-semibold text-stub-accent-foreground transition active:scale-[0.98] disabled:opacity-60"
+            className="touch-target rounded-xl bg-receipt px-6 py-3.5 text-sm text-paper shadow-receipt disabled:opacity-60"
           >
             {busy ? "Processing…" : "Take photo"}
           </button>
-
           <button
             type="button"
             disabled={busy}
             onClick={() => galleryRef.current?.click()}
-            className="touch-target flex w-full items-center justify-center gap-2 rounded-xl border border-stub-border bg-stub-card px-4 py-4 text-base font-medium transition active:scale-[0.98] disabled:opacity-60"
+            className="touch-target rounded-xl border border-hairline bg-paper px-6 py-3.5 text-sm text-ink shadow-contact disabled:opacity-60"
           >
-            Upload from gallery
+            Choose file
           </button>
         </div>
-
-        <p className="mt-4 text-center text-xs text-stub-muted-foreground">
-          JPEG, PNG, or WebP · max 15 MB each
-        </p>
-
-        {error && (
-          <p className="mt-4 text-center text-sm text-stub-destructive" role="alert">
-            {error}
-          </p>
-        )}
-
-        <input
-          ref={cameraRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          capture="environment"
-          className="hidden"
-          onChange={(e) => handleFiles(e.target.files)}
-        />
-        <input
-          ref={galleryRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          multiple
-          className="hidden"
-          onChange={(e) => handleFiles(e.target.files)}
-        />
       </div>
-    </>
+
+      {error && (
+        <div className="mt-4 rounded-xl border border-receipt/30 bg-receipt/5 px-4 py-3 text-sm text-receipt" role="alert">
+          {error}
+        </div>
+      )}
+
+      {!error && !busy && (
+        <p className="mt-4 text-center text-xs text-clay">
+          Multi-select supported — queue several screenshots at once
+        </p>
+      )}
+
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        capture="environment"
+        className="hidden"
+        onChange={(e) => handleFiles(e.target.files)}
+      />
+      <input
+        ref={galleryRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        multiple
+        className="hidden"
+        onChange={(e) => handleFiles(e.target.files)}
+      />
+    </div>
   );
 }
