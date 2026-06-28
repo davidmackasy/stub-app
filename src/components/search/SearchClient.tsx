@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
 import { EntryRow } from "@/components/entry/EntryRow";
 import { getAllCategories, getAllEntries } from "@/lib/db/entries";
+import { useReloadOnVisible } from "@/hooks/useReloadOnVisible";
 import { emptyFilters, filterEntries, type SearchFilters } from "@/lib/search";
 import type { SpendEntry } from "@/lib/types";
 
@@ -13,13 +15,18 @@ export function SearchClient() {
   const [filters, setFilters] = useState<SearchFilters>(emptyFilters);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    Promise.all([getAllEntries(), getAllCategories()]).then(([e, cats]) => {
-      setEntries(e);
-      setCategories(cats.map((c) => c.name));
-      setLoading(false);
-    });
+  const load = useCallback(async () => {
+    const [e, cats] = await Promise.all([getAllEntries(), getAllCategories()]);
+    setEntries(e);
+    setCategories(cats.map((c) => c.name));
+    setLoading(false);
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useReloadOnVisible(load);
 
   const results = useMemo(
     () => filterEntries(entries, filters),
@@ -151,9 +158,26 @@ export function SearchClient() {
             </p>
             <div className="divide-y divide-stub-border rounded-xl border border-stub-border bg-stub-card">
               {results.length === 0 ? (
-                <p className="px-4 py-8 text-center text-sm text-stub-muted-foreground">
-                  No matching entries
-                </p>
+                <div className="px-4 py-10 text-center">
+                  <p className="font-medium">
+                    {entries.length === 0 && !hasActiveFilters
+                      ? "No entries yet"
+                      : "No matching entries"}
+                  </p>
+                  <p className="mt-1 text-sm text-stub-muted-foreground">
+                    {entries.length === 0 && !hasActiveFilters
+                      ? "Capture a receipt first, then search it here."
+                      : "Try different keywords or clear your filters."}
+                  </p>
+                  {entries.length === 0 && !hasActiveFilters && (
+                    <Link
+                      href="/capture"
+                      className="touch-target mt-4 inline-flex min-h-[44px] items-center text-sm text-stub-accent underline"
+                    >
+                      Go to Capture
+                    </Link>
+                  )}
+                </div>
               ) : (
                 results.map((entry) => <EntryRow key={entry.id} entry={entry} />)
               )}

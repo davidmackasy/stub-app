@@ -19,3 +19,5 @@ Append-only log of feature activations.
 | Date | Fix | Notes |
 |------|-----|-------|
 | 2026-06-28 | review parsing | Retry state on failure, manual fields for garbage/non-receipt images, no blank screen |
+| 2026-06-28 | capture validation | Reject oversize/unsupported files with friendly errors; skip invalid multi-select files |
+| 2026-06-28 | empty states | History, Search, Export, and Categories show helpful empty states |

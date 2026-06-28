@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
 import { EntryRow, groupEntriesByMonth } from "@/components/entry/EntryRow";
 import { getAllEntries } from "@/lib/db/entries";
+import { useReloadOnVisible } from "@/hooks/useReloadOnVisible";
 import { formatMoney } from "@/lib/format";
 import type { SpendEntry } from "@/lib/types";
 
@@ -11,12 +13,17 @@ export function HistoryClient() {
   const [entries, setEntries] = useState<SpendEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    getAllEntries().then((e) => {
-      setEntries(e);
-      setLoading(false);
-    });
+  const load = useCallback(async () => {
+    const e = await getAllEntries();
+    setEntries(e);
+    setLoading(false);
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useReloadOnVisible(load);
 
   const groups = groupEntriesByMonth(entries);
 
@@ -43,6 +50,12 @@ export function HistoryClient() {
           <p className="mt-1 text-sm text-stub-muted-foreground">
             Snap your first receipt to get started.
           </p>
+          <Link
+            href="/capture"
+            className="touch-target mt-6 inline-flex min-h-[44px] items-center rounded-xl bg-stub-accent px-6 py-3 text-sm font-semibold text-stub-accent-foreground"
+          >
+            Go to Capture
+          </Link>
         </div>
       )}
 
@@ -51,8 +64,8 @@ export function HistoryClient() {
           {groups.map((group) => (
             <section key={group.month}>
               <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stub-border bg-stub-background/95 px-4 py-2 backdrop-blur-md">
-                <h2 className="text-sm font-semibold">{group.month}</h2>
-                <span className="text-sm text-stub-muted-foreground">
+                <h2 className="truncate text-sm font-semibold">{group.month}</h2>
+                <span className="shrink-0 pl-2 text-sm text-stub-muted-foreground">
                   {formatMoney(group.total, group.currency)}
                 </span>
               </div>

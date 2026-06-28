@@ -173,12 +173,25 @@ export function ExportClient() {
           <div className="flex justify-center py-4">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-stub-accent border-t-transparent" />
           </div>
+        ) : entries.length === 0 ? (
+          <div className="rounded-xl border border-stub-border bg-stub-card px-4 py-10 text-center">
+            <p className="text-4xl" aria-hidden>
+              📤
+            </p>
+            <p className="mt-4 font-medium">Nothing to export yet</p>
+            <p className="mt-1 text-sm text-stub-muted-foreground">
+              Save some receipts first, then come back for tax time.
+            </p>
+          </div>
         ) : (
           <div className="max-h-64 divide-y divide-stub-border overflow-y-auto rounded-xl border border-stub-border bg-stub-card">
             {preview.length === 0 ? (
-              <p className="px-4 py-6 text-center text-sm text-stub-muted-foreground">
-                No entries match these filters
-              </p>
+              <div className="px-4 py-10 text-center">
+                <p className="font-medium">No entries in this range</p>
+                <p className="mt-1 text-sm text-stub-muted-foreground">
+                  Adjust the date range or filters to include saved receipts.
+                </p>
+              </div>
             ) : (
               preview.slice(0, 10).map((entry) => (
                 <EntryRow key={entry.id} entry={entry} />
