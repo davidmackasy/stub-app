@@ -1,5 +1,3 @@
-"use client";
-
 import type { FieldConfidence } from "@/lib/parse/types";
 
 type ConfidenceBadgeProps = {
@@ -10,7 +8,7 @@ export function ConfidenceBadge({ confidence }: ConfidenceBadgeProps) {
   if (confidence === "high") return null;
 
   return (
-    <span className="ml-2 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-medium uppercase text-amber-400">
+    <span className="ml-2 rounded bg-receipt/10 px-1.5 py-0.5 text-[10px] uppercase text-receipt">
       Low confidence
     </span>
   );
@@ -24,7 +22,7 @@ type FieldLabelProps = {
 
 export function FieldLabel({ label, confidence, htmlFor }: FieldLabelProps) {
   return (
-    <label htmlFor={htmlFor} className="mb-1 block text-xs font-medium text-stub-muted-foreground">
+    <label htmlFor={htmlFor} className="mb-1 block text-xs text-clay">
       {label}
       {confidence && <ConfidenceBadge confidence={confidence} />}
     </label>
@@ -37,18 +35,26 @@ type TextInputProps = {
   onChange: (v: string) => void;
   type?: string;
   lowConfidence?: boolean;
+  mono?: boolean;
 };
 
-export function FormInput({ id, value, onChange, type = "text", lowConfidence }: TextInputProps) {
+export function FormInput({
+  id,
+  value,
+  onChange,
+  type = "text",
+  lowConfidence,
+  mono,
+}: TextInputProps) {
   return (
     <input
       id={id}
       type={type}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={`w-full rounded-lg border bg-stub-background px-3 py-2.5 text-sm outline-none focus:border-stub-accent ${
-        lowConfidence ? "border-amber-500/50" : "border-stub-border"
-      }`}
+      className={`w-full rounded-xl border bg-paper-elevated px-3 py-2.5 text-sm shadow-contact outline-none focus:border-receipt ${
+        mono ? "font-mono" : ""
+      } ${lowConfidence ? "border-receipt/40" : "border-hairline"}`}
     />
   );
 }

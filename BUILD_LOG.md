@@ -33,3 +33,4 @@ Append-only log of feature activations.
 | onboarding | restyled | Three paper/ink slides, receipt-tape visual, Get started → Home |
 | home | verified | HeroCard, receipt tape, SummaryPanel, empty state, FAB + tabs |
 | capture | restyled | Drag-drop zone, styled buttons, validation messages |
+| review | restyled | Two-column layout, editable monospace fields, retry/manual fallback |

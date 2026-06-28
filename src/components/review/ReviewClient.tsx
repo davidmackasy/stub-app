@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ComingSoon } from "@/components/ComingSoon";
 import { PageHeader } from "@/components/PageHeader";
@@ -90,9 +91,7 @@ export function ReviewClient() {
         setParseFailed(true);
       }
     } catch {
-      if (!signal.cancelled) {
-        setError("Could not load image.");
-      }
+      if (!signal.cancelled) setError("Could not load image.");
     } finally {
       if (!signal.cancelled) setParsing(false);
     }
@@ -120,33 +119,19 @@ export function ReviewClient() {
     };
   }, [showReview, imageId, parseAttempt, runParse]);
 
-  function handleRetryParse() {
-    setParseAttempt((n) => n + 1);
-  }
-
-  if (!showReview) {
-    return <ComingSoon feature="review" />;
-  }
+  if (!showReview) return <ComingSoon feature="review" />;
 
   if (!session || !imageId) {
     return (
-      <>
-        <PageHeader
-          feature="review"
-          title="Review"
-          subtitle="Confirm parsed fields before saving"
-        />
-        <div className="px-4 py-8 text-center text-sm text-stub-muted-foreground">
-          No receipt to review.{" "}
-          <button
-            type="button"
-            className="touch-target text-stub-accent underline"
-            onClick={() => router.push("/capture")}
-          >
-            Capture one
-          </button>
+      <div className="py-8">
+        <PageHeader feature="review" title="Review" subtitle="Confirm before saving" />
+        <div className="mt-8 rounded-2xl bg-paper-elevated px-6 py-10 text-center shadow-contact">
+          <p className="text-sm text-clay">No receipt to review.</p>
+          <Link href="/capture" className="mt-4 inline-block text-sm text-receipt">
+            Add screenshot
+          </Link>
         </div>
-      </>
+      </div>
     );
   }
 
@@ -157,11 +142,8 @@ export function ReviewClient() {
     if (!imageId) return;
     await deleteImage(imageId);
     const next = advanceQueue();
-    if (next) {
-      window.location.reload();
-    } else {
-      router.push("/capture");
-    }
+    if (next) window.location.reload();
+    else router.push("/");
   }
 
   async function handleSave() {
@@ -211,11 +193,10 @@ export function ReviewClient() {
       await putEntry(entry);
 
       const next = advanceQueue();
-      if (next) {
-        window.location.reload();
-      } else {
+      if (next) window.location.reload();
+      else {
         clearCaptureSession();
-        router.push("/capture");
+        router.push("/");
       }
     } catch {
       setError("Could not save entry.");
@@ -224,194 +205,166 @@ export function ReviewClient() {
   }
 
   return (
-    <>
+    <div className="py-6 lg:py-8">
       <PageHeader
         feature="review"
         title="Review"
         subtitle={
           position && position.total > 1
             ? `Receipt ${position.current} of ${position.total}`
-            : "Confirm parsed fields before saving"
+            : "Check each field before saving"
         }
       />
 
-      <div className="min-h-[320px] px-4 pb-8">
-        {parsing && (
-          <div className="flex min-h-[280px] flex-col items-center justify-center py-12">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-stub-accent border-t-transparent" />
-            <p className="mt-4 text-sm text-stub-muted-foreground">Parsing receipt…</p>
-          </div>
-        )}
-
-        {!parsing && error && !showForm && (
-          <div className="flex min-h-[280px] flex-col items-center justify-center py-8 text-center">
-            <p className="text-sm text-stub-destructive" role="alert">
-              {error}
-            </p>
-            <button
-              type="button"
-              onClick={() => router.push("/capture")}
-              className="touch-target mt-4 rounded-xl border border-stub-border px-6 py-3 text-sm font-medium"
-            >
-              Back to Capture
-            </button>
-          </div>
-        )}
-
-        {showForm && (
-          <div className="space-y-5">
-            {parseFailed && (
-              <div
-                className="rounded-xl border border-stub-destructive/40 bg-stub-destructive/10 px-4 py-3"
-                role="alert"
-              >
-                <p className="text-sm font-medium text-stub-destructive">
-                  Parsing failed
-                </p>
-                <p className="mt-1 text-sm text-stub-muted-foreground">
-                  Fill in the fields manually or retry parsing.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleRetryParse}
-                  className="touch-target mt-3 rounded-lg bg-stub-card px-4 py-2 text-sm font-medium"
-                >
-                  Retry parsing
-                </button>
-              </div>
-            )}
-
-            {!parseFailed && lowQuality && (
-              <div
-                className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3"
-                role="status"
-              >
-                <p className="text-sm font-medium text-amber-400">
-                  Low read quality
-                </p>
-                <p className="mt-1 text-sm text-stub-muted-foreground">
-                  This may not be a receipt — check each field before saving.
-                </p>
-              </div>
-            )}
-
+      <div className="mt-6 min-h-[320px] lg:grid lg:grid-cols-2 lg:gap-8">
+        <div>
+          {imageUrl && (
             <img
               src={imageUrl}
               alt="Receipt source"
-              className="max-h-56 w-full rounded-xl bg-stub-muted object-contain"
+              className="w-full rounded-2xl bg-paper-elevated object-contain shadow-ambient"
             />
+          )}
+        </div>
 
-            <div>
-              <FieldLabel
-                htmlFor="merchant"
-                label="Merchant"
-                confidence={parsed.merchant.confidence}
-              />
-              <FormInput
-                id="merchant"
-                value={form.merchant}
-                onChange={(v) => setForm({ ...form, merchant: v })}
-                lowConfidence={parsed.merchant.confidence === "low"}
-              />
+        <div>
+          {parsing && (
+            <div className="flex min-h-[280px] flex-col items-center justify-center">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-receipt border-t-transparent" />
+              <p className="mt-4 text-sm text-clay">Parsing receipt…</p>
             </div>
+          )}
 
-            <div>
-              <FieldLabel
-                htmlFor="purchasedAt"
-                label="Purchase date"
-                confidence={parsed.purchasedAt.confidence}
-              />
-              <FormInput
-                id="purchasedAt"
-                type="date"
-                value={form.purchasedAt}
-                onChange={(v) => setForm({ ...form, purchasedAt: v })}
-                lowConfidence={parsed.purchasedAt.confidence === "low"}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <FieldLabel
-                  htmlFor="total"
-                  label="Total"
-                  confidence={parsed.total.confidence}
-                />
-                <FormInput
-                  id="total"
-                  type="number"
-                  value={form.total}
-                  onChange={(v) => setForm({ ...form, total: v })}
-                  lowConfidence={parsed.total.confidence === "low"}
-                />
-              </div>
-              <div>
-                <FieldLabel
-                  htmlFor="taxAmount"
-                  label="Tax"
-                  confidence={parsed.taxAmount.confidence}
-                />
-                <FormInput
-                  id="taxAmount"
-                  type="number"
-                  value={form.taxAmount}
-                  onChange={(v) => setForm({ ...form, taxAmount: v })}
-                  lowConfidence={parsed.taxAmount.confidence === "low"}
-                />
-              </div>
-            </div>
-
-            <div>
-              <FieldLabel
-                htmlFor="category"
-                label="Category"
-                confidence={parsed.category.confidence}
-              />
-              <select
-                id="category"
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className={`w-full min-h-[44px] rounded-lg border bg-stub-background px-3 py-2.5 text-sm outline-none focus:border-stub-accent ${
-                  parsed.category.confidence === "low"
-                    ? "border-amber-500/50"
-                    : "border-stub-border"
-                }`}
-              >
-                {[...new Set([...categories, form.category])].map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {error && (
-              <p className="text-sm text-stub-destructive" role="alert">
+          {!parsing && error && !showForm && (
+            <div className="rounded-2xl border border-receipt/30 bg-receipt/5 px-4 py-8 text-center">
+              <p className="text-sm text-receipt" role="alert">
                 {error}
               </p>
-            )}
-
-            <div className="flex flex-col gap-3 pt-2">
               <button
                 type="button"
-                disabled={saving}
-                onClick={handleSave}
-                className="touch-target rounded-xl bg-stub-accent py-3.5 text-base font-semibold text-stub-accent-foreground disabled:opacity-60"
+                onClick={() => router.push("/capture")}
+                className="touch-target mt-4 rounded-xl border border-hairline px-6 py-3 text-sm"
               >
-                {saving ? "Saving…" : "Confirm & save"}
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={handleDiscard}
-                className="touch-target rounded-xl border border-stub-border py-3.5 text-base font-medium text-stub-muted-foreground"
-              >
-                Discard
+                Back to Capture
               </button>
             </div>
-          </div>
-        )}
+          )}
+
+          {showForm && (
+            <div className="space-y-4 rounded-2xl bg-paper-elevated p-5 shadow-contact">
+              {parseFailed && (
+                <div className="rounded-xl border border-receipt/30 bg-receipt/5 px-4 py-3" role="alert">
+                  <p className="text-sm text-receipt">Parsing failed</p>
+                  <p className="mt-1 text-sm text-clay">Fill in fields manually or retry.</p>
+                  <button
+                    type="button"
+                    onClick={() => setParseAttempt((n) => n + 1)}
+                    className="touch-target mt-3 rounded-lg border border-hairline px-4 py-2 text-sm"
+                  >
+                    Retry parsing
+                  </button>
+                </div>
+              )}
+
+              {!parseFailed && lowQuality && (
+                <div className="rounded-xl border border-sage/30 bg-sage/10 px-4 py-3" role="status">
+                  <p className="text-sm text-sage">Low read quality — verify each field</p>
+                </div>
+              )}
+
+              <div>
+                <FieldLabel htmlFor="merchant" label="Merchant" confidence={parsed.merchant.confidence} />
+                <FormInput
+                  id="merchant"
+                  value={form.merchant}
+                  onChange={(v) => setForm({ ...form, merchant: v })}
+                  lowConfidence={parsed.merchant.confidence === "low"}
+                />
+              </div>
+
+              <div>
+                <FieldLabel htmlFor="purchasedAt" label="Purchase date" confidence={parsed.purchasedAt.confidence} />
+                <FormInput
+                  id="purchasedAt"
+                  type="date"
+                  mono
+                  value={form.purchasedAt}
+                  onChange={(v) => setForm({ ...form, purchasedAt: v })}
+                  lowConfidence={parsed.purchasedAt.confidence === "low"}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <FieldLabel htmlFor="total" label="Total" confidence={parsed.total.confidence} />
+                  <FormInput
+                    id="total"
+                    type="number"
+                    mono
+                    value={form.total}
+                    onChange={(v) => setForm({ ...form, total: v })}
+                    lowConfidence={parsed.total.confidence === "low"}
+                  />
+                </div>
+                <div>
+                  <FieldLabel htmlFor="taxAmount" label="Tax" confidence={parsed.taxAmount.confidence} />
+                  <FormInput
+                    id="taxAmount"
+                    type="number"
+                    mono
+                    value={form.taxAmount}
+                    onChange={(v) => setForm({ ...form, taxAmount: v })}
+                    lowConfidence={parsed.taxAmount.confidence === "low"}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <FieldLabel htmlFor="category" label="Category" confidence={parsed.category.confidence} />
+                <select
+                  id="category"
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  className={`w-full min-h-[44px] rounded-xl border bg-paper-elevated px-3 py-2.5 text-sm shadow-contact outline-none focus:border-receipt ${
+                    parsed.category.confidence === "low" ? "border-receipt/40" : "border-hairline"
+                  }`}
+                >
+                  {[...new Set([...categories, form.category])].map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {error && (
+                <p className="text-sm text-receipt" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <div className="flex flex-col gap-3 pt-2">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleSave}
+                  className="touch-target rounded-xl bg-receipt py-3.5 text-sm text-paper shadow-receipt disabled:opacity-60"
+                >
+                  {saving ? "Saving…" : "Confirm & save"}
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleDiscard}
+                  className="touch-target rounded-xl border border-hairline py-3.5 text-sm text-clay"
+                >
+                  Discard
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-    </>
+    </div>
   );
 }
