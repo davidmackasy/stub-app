@@ -56,3 +56,14 @@ Append-only log of feature activations.
 | 2.5 value meter | done | Tax-ready total, streak, milestone stamps |
 | 2.6 mascot Rollie | done | Empty states, onboarding slide 1, parsing, milestones |
 | 2.6 Rollie assistant | done | Always on Home, preset Q&A from receipts, custom questions via API |
+
+## Protections + Insights + Rollie (2026-06-29)
+
+| Piece | Status | Notes |
+|-------|--------|-------|
+| Protections core | done | Category-based return/warranty estimates on Review + Entry detail, editable, disclaimer |
+| Electronics category | done | Added to defaults + keyword matching for warranty-eligible purchases |
+| Protections tab | done | `/protections` timeline — open returns + active warranties, sorted by days left |
+| Home closing soon | done | Nudge card when return windows expire within 7 days |
+| Spending insights | done | `/insights` — logged-only reporting by period, category bars, YTD, deductible split |
+| Rollie extensions | done | Protection/deadline context, 3 new preset chips, API grounding for insights |

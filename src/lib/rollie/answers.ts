@@ -1,6 +1,13 @@
 import type { StubStats } from "@/lib/stats";
 import { computeCategoryTotals } from "@/lib/db/entries";
 import { formatMoney, formatDate, monthKey } from "@/lib/format";
+import {
+  getActiveWarranties,
+  getClosingSoonReturns,
+  getOpenReturnWindows,
+} from "@/lib/protections";
+import { computeSpendingInsights } from "@/lib/insights";
+import { DEFAULT_SETTINGS } from "@/lib/settings-types";
 import type { SpendEntry } from "@/lib/types";
 
 export type PresetQuestionId =
@@ -11,7 +18,10 @@ export type PresetQuestionId =
   | "total_tax"
   | "receipt_count"
   | "logging_streak"
-  | "largest_receipt";
+  | "largest_receipt"
+  | "return_closing"
+  | "deductible_logged"
+  | "ytd_logged";
 
 export type PresetQuestion = {
   id: PresetQuestionId;
@@ -27,6 +37,9 @@ export const PRESET_QUESTIONS: PresetQuestion[] = [
   { id: "receipt_count", label: "How many receipts do I have?" },
   { id: "logging_streak", label: "What's my logging streak?" },
   { id: "largest_receipt", label: "What's my largest receipt?" },
+  { id: "return_closing", label: "What return windows are closing soon?" },
+  { id: "deductible_logged", label: "How much is flagged deductible?" },
+  { id: "ytd_logged", label: "How much have I logged this year?" },
 ];
 
 function monthTotal(entries: SpendEntry[], ref = new Date()): number {
@@ -150,6 +163,31 @@ export function answerPresetQuestion(
       const largest = [...entries].sort((a, b) => b.total - a.total)[0];
       return `Your largest receipt is ${largest.merchant} — ${formatMoney(largest.total, largest.currency)} on ${formatDate(largest.purchasedAt)}.`;
     }
+    case "return_closing": {
+      const closing = getClosingSoonReturns(entries, 7);
+      if (closing.length === 0) {
+        return "No return windows closing in the next 7 days — or none are set on your receipts yet.";
+      }
+      const lines = closing
+        .slice(0, 5)
+        .map(
+          (c) =>
+            `${c.entry.merchant} (${c.daysLeft} day${c.daysLeft === 1 ? "" : "s"} left, until ${formatDate(c.entry.returnableUntil!)})`
+        );
+      return `You have ${closing.length} return window${closing.length === 1 ? "" : "s"} closing within 7 days: ${lines.join("; ")}. These are estimates from purchase dates — confirm with the retailer.`;
+    }
+    case "deductible_logged": {
+      const flagged = entries.filter((e) => e.isTaxDeductible === true);
+      const total = flagged.reduce((s, e) => s + e.total, 0);
+      if (flagged.length === 0) {
+        return "Nothing is flagged for tax review yet. Of what you've logged, $0 is marked deductible — not tax advice.";
+      }
+      return `Of what you've logged, ${formatMoney(total, currency)} across ${flagged.length} receipt${flagged.length === 1 ? "" : "s"} is flagged for review. That's a heads-up only — not professional tax advice.`;
+    }
+    case "ytd_logged": {
+      const insights = computeSpendingInsights(entries, "year", DEFAULT_SETTINGS);
+      return `You've logged ${formatMoney(insights.ytdTotal, currency)} year-to-date across ${insights.entryCount} receipt${insights.entryCount === 1 ? "" : "s"} in the calendar year. That's only what you've captured in Stub.`;
+    }
     default:
       return "I'm not sure how to answer that one yet. Try one of the suggested questions.";
   }
@@ -176,6 +214,10 @@ export function buildRollieContext(
   const dates = entries.map((e) => e.purchasedAt.slice(0, 10)).sort();
 
   const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const closingReturns = getClosingSoonReturns(entries, 7);
+  const openReturns = getOpenReturnWindows(entries);
+  const activeWarranties = getActiveWarranties(entries);
+  const ytdInsights = computeSpendingInsights(entries, "year", DEFAULT_SETTINGS);
 
   return {
     currency,
@@ -201,6 +243,25 @@ export function buildRollieContext(
     flagged_total: entries
       .filter((e) => e.isTaxDeductible === true)
       .reduce((s, e) => s + e.total, 0),
+    ytd_logged_total: ytdInsights.ytdTotal,
+    ytd_logged_count: ytdInsights.entryCount,
+    protections: {
+      return_windows_closing_7d: closingReturns.map((c) => ({
+        merchant: c.entry.merchant,
+        days_left: c.daysLeft,
+        returnable_until: c.entry.returnableUntil,
+      })),
+      open_return_windows: openReturns.slice(0, 20).map((c) => ({
+        merchant: c.entry.merchant,
+        days_left: c.daysLeft,
+        returnable_until: c.entry.returnableUntil,
+      })),
+      active_warranties: activeWarranties.slice(0, 20).map((c) => ({
+        merchant: c.entry.merchant,
+        days_left: c.daysLeft,
+        warranty_until: c.entry.warrantyUntil,
+      })),
+    },
     total_tax: entries.reduce((s, e) => s + (e.taxAmount ?? 0), 0),
     categories: Object.entries(categoryTotals)
       .sort((a, b) => b[1] - a[1])
@@ -221,6 +282,8 @@ export function buildRollieContext(
       category: e.category,
       tax_flagged: e.isTaxDeductible === true,
       tax_amount: e.taxAmount ?? null,
+      returnable_until: e.returnableUntil ?? null,
+      warranty_until: e.warrantyUntil ?? null,
     })),
   };
 }

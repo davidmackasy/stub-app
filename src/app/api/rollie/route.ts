@@ -23,7 +23,17 @@ Tone:
 
 Tax limits:
 - You may summarize spending and mention items flagged for tax review.
-- Never give definitive tax advice. Flagged items are "for review only — not professional tax advice."`;
+- Never give definitive tax advice. Flagged items are "for review only — not professional tax advice."
+
+Protections (return windows & warranties):
+- Use protections.open_return_windows, protections.return_windows_closing_7d, and protections.active_warranties.
+- These are ESTIMATES from purchase dates — never say a return was processed or imply refund status.
+- Use "return window," "returnable until," and "warranty" — never "refund."
+- Remind users to confirm exact terms with the retailer when relevant.
+
+Insights:
+- All spending figures are from logged receipts only — never imply complete financial picture.
+- Use ytd_logged_total, categories, by_month, and flagged_total for spending questions.`;
 
 const BRAIN_DOWN =
   "I can't reach my brain right now — try the quick questions below.";
