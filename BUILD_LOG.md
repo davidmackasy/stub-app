@@ -55,3 +55,4 @@ Append-only log of feature activations.
 | 2.2 smart categorization | done | Merchant rules store, learns on re-categorize |
 | 2.5 value meter | done | Tax-ready total, streak, milestone stamps |
 | 2.6 mascot Rollie | done | Empty states, onboarding slide 1, parsing, milestones |
+| 2.6 Rollie assistant | done | Always on Home, preset Q&A from receipts, custom questions via API |

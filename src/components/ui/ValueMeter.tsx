@@ -14,10 +14,17 @@ export function ValueMeter({ stats, currency, newMilestones = [] }: ValueMeterPr
 
   return (
     <div className="mt-4 rounded-2xl border border-hairline bg-paper-elevated p-4 shadow-contact">
-      <p className="text-xs uppercase tracking-wide text-clay">Your progress</p>
-      <p className="mt-2 font-mono text-lg text-receipt">
-        {formatMoney(stats.taxReadyTotal, currency)} tax-ready
-      </p>
+      <div className="flex items-start gap-3">
+        <div className="shrink-0 rounded-lg border border-hairline bg-paper p-1 shadow-contact">
+          <Rollie size={36} ariaHidden={false} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs uppercase tracking-wide text-clay">Your progress</p>
+          <p className="mt-1 font-mono text-lg text-receipt">
+            {formatMoney(stats.taxReadyTotal, currency)} tax-ready
+          </p>
+        </div>
+      </div>
       <p className="mt-1 text-sm text-clay">
         {stats.receiptsProtected} receipt{stats.receiptsProtected === 1 ? "" : "s"} protected
       </p>

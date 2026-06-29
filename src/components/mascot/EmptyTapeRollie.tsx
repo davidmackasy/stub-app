@@ -7,7 +7,7 @@ type EmptyTapeRollieProps = {
 /** Rollie peeking from behind an empty receipt tape. */
 export function EmptyTapeRollie({ tagline = "Ready when you are" }: EmptyTapeRollieProps) {
   return (
-    <div className="relative mx-auto mb-6 max-w-xs">
+    <div className="relative mx-auto mb-8 max-w-xs pb-6">
       <div className="overflow-hidden rounded-xl border border-hairline bg-paper-elevated px-4 py-3 shadow-contact">
         <div className="tape-divider mb-3" />
         {[0, 1, 2].map((i) => (
@@ -22,9 +22,11 @@ export function EmptyTapeRollie({ tagline = "Ready when you are" }: EmptyTapeRol
         ))}
         <div className="tape-divider mt-1" />
       </div>
-      <div className="absolute -bottom-3 right-2 flex flex-col items-center">
-        <Rollie size={44} className="drop-shadow-sm" />
-        <p className="mt-1 text-xs text-clay">{tagline}</p>
+      <div className="absolute -bottom-2 right-4 flex flex-col items-center pb-2">
+        <div className="rounded-xl border border-hairline bg-paper p-1 shadow-contact">
+          <Rollie size={44} ariaHidden={false} />
+        </div>
+        <p className="mt-2 text-xs text-clay">{tagline}</p>
       </div>
     </div>
   );

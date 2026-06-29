@@ -9,17 +9,17 @@ const SCREENS = [
   {
     title: "Screenshot any receipt",
     body: "Payment confirmation, transfer notification, or paper receipt — Stub turns it into a clean record. No typing.",
-    visual: "📸",
+    stamping: true,
   },
   {
     title: "No bank linking. Ever.",
     body: "Your screenshots stay private on this device. Stub never connects to bank accounts or financial institutions.",
-    visual: "🔒",
+    stamping: false,
   },
   {
     title: "Tax-ready anytime",
     body: "Export a statement with every line backed by its original receipt proof — ready when you need it.",
-    visual: "📋",
+    stamping: false,
   },
 ];
 
@@ -44,12 +44,16 @@ export function OnboardingClient() {
       </div>
 
       <div className="flex flex-1 flex-col justify-center">
-        <div className="relative rounded-2xl bg-paper-elevated p-6 shadow-ambient">
-          {step === 0 && (
-            <div className="absolute -right-1 -top-2 z-10">
-              <Rollie size={40} stamping />
+        <div className="overflow-visible rounded-2xl bg-paper-elevated p-6 pb-10 shadow-ambient">
+          <div className="mb-4 flex items-center justify-center gap-3">
+            <div className="rounded-xl border border-hairline bg-paper p-2 shadow-contact">
+              <Rollie size={48} stamping={screen.stamping} ariaHidden={false} />
             </div>
-          )}
+            <div>
+              <p className="text-sm text-ink">Meet Rollie</p>
+              <p className="text-xs text-clay">Your receipt assistant</p>
+            </div>
+          </div>
           <div className="tape-divider mb-6" />
           {[0, 1, 2].map((i) => (
             <div
@@ -71,10 +75,7 @@ export function OnboardingClient() {
         </div>
 
         <div className="mt-8 text-center">
-          <span className="text-5xl" aria-hidden>
-            {screen.visual}
-          </span>
-          <h1 className="mt-6 text-2xl tracking-tight text-ink">{screen.title}</h1>
+          <h1 className="text-2xl tracking-tight text-ink">{screen.title}</h1>
           <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-clay">
             {screen.body}
           </p>

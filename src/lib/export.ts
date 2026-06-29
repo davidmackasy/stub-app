@@ -1,6 +1,6 @@
 import type { SpendEntry } from "@/lib/types";
 
-export type DatePreset = "this_month" | "this_quarter" | "this_tax_year" | "custom";
+export type DatePreset = "all" | "this_month" | "this_quarter" | "this_tax_year" | "custom";
 
 export type ExportScope = "date_range" | "collection";
 
@@ -44,6 +44,29 @@ export function getDateRangeForPreset(
   return { from: new Date(0), to };
 }
 
+/** Compare calendar dates (YYYY-MM-DD) to avoid timezone edge cases. */
+function dateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function entryDateKey(purchasedAt: string): string {
+  return purchasedAt.slice(0, 10);
+}
+
+function entryInDateRange(
+  purchasedAt: string,
+  from: Date | null,
+  to: Date | null
+): boolean {
+  const key = entryDateKey(purchasedAt);
+  if (from && key < dateKey(from)) return false;
+  if (to && key > dateKey(to)) return false;
+  return true;
+}
+
 export function filterEntriesForExport(
   entries: SpendEntry[],
   filters: ExportFilters,
@@ -53,15 +76,14 @@ export function filterEntriesForExport(
 
   if (filters.scope === "collection" && filters.collectionId) {
     list = list.filter((e) => e.collectionIds?.includes(filters.collectionId));
-  } else {
+  } else if (filters.preset !== "all") {
     let from: Date | null = null;
     let to: Date | null = null;
 
     if (filters.preset === "custom") {
-      if (filters.dateFrom) from = new Date(filters.dateFrom);
+      if (filters.dateFrom) from = new Date(filters.dateFrom + "T00:00:00");
       if (filters.dateTo) {
-        to = new Date(filters.dateTo);
-        to.setHours(23, 59, 59, 999);
+        to = new Date(filters.dateTo + "T00:00:00");
       }
     } else {
       const range = getDateRangeForPreset(filters.preset, taxYearStartMonth);
@@ -69,12 +91,7 @@ export function filterEntriesForExport(
       to = range.to;
     }
 
-    list = list.filter((entry) => {
-      const purchased = new Date(entry.purchasedAt);
-      if (from && purchased < from) return false;
-      if (to && purchased > to) return false;
-      return true;
-    });
+    list = list.filter((entry) => entryInDateRange(entry.purchasedAt, from, to));
   }
 
   return list.filter((entry) => {
