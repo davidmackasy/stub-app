@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyTapeRollie } from "@/components/mascot/EmptyTapeRollie";
 
 type EmptyStateProps = {
   emoji?: string;
@@ -7,6 +8,9 @@ type EmptyStateProps = {
   actionLabel?: string;
   actionHref?: string;
   onAction?: () => void;
+  /** Show Rollie peeking from empty receipt tape */
+  withRollie?: boolean;
+  rollieTagline?: string;
 };
 
 export function EmptyState({
@@ -16,13 +20,19 @@ export function EmptyState({
   actionLabel,
   actionHref,
   onAction,
+  withRollie = false,
+  rollieTagline,
 }: EmptyStateProps) {
   return (
     <div className="rounded-2xl bg-paper-elevated px-6 py-12 text-center shadow-contact">
-      <p className="text-4xl" aria-hidden>
-        {emoji}
-      </p>
-      <p className="mt-4 text-lg text-ink">{title}</p>
+      {withRollie ? (
+        <EmptyTapeRollie tagline={rollieTagline} />
+      ) : (
+        <p className="text-4xl" aria-hidden>
+          {emoji}
+        </p>
+      )}
+      <p className={`text-lg text-ink ${withRollie ? "mt-8" : "mt-4"}`}>{title}</p>
       <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-clay">
         {description}
       </p>

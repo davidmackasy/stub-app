@@ -54,3 +54,4 @@ Append-only log of feature activations.
 | 2.1 batch snap | done | Up to 5 receipts, print-in feed animation |
 | 2.2 smart categorization | done | Merchant rules store, learns on re-categorize |
 | 2.5 value meter | done | Tax-ready total, streak, milestone stamps |
+| 2.6 mascot Rollie | done | Empty states, onboarding slide 1, parsing, milestones |

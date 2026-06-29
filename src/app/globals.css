@@ -109,6 +109,10 @@
   .animate-stamp {
     animation: stamp 200ms ease-out both;
   }
+
+  .animate-rollie-stamp {
+    animation: rollie-stamp 200ms ease-in-out infinite alternate;
+  }
 }
 
 @keyframes print-in {
@@ -130,5 +134,14 @@
   100% {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+@keyframes rollie-stamp {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+  100% {
+    transform: translateY(3px) rotate(-4deg);
   }
 }

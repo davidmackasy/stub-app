@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { HeroCard } from "@/components/ui/HeroCard";
 import { getAllCollections } from "@/lib/db/collections";
 import { getAllCategories, getAllEntries, getImage } from "@/lib/db/entries";
+import { useReloadOnVisible } from "@/hooks/useReloadOnVisible";
 import {
   computeCategoryBreakdown,
   downloadBlob,
@@ -26,7 +27,7 @@ import type { Collection } from "@/lib/types";
 const defaultFilters: ExportFilters = {
   scope: "date_range",
   collectionId: "",
-  preset: "this_month",
+  preset: "all",
   dateFrom: "",
   dateTo: "",
   category: "",
@@ -70,6 +71,12 @@ export function ExportClient() {
       }
     );
   }, [searchParams]);
+
+  const reloadEntries = useCallback(async () => {
+    setEntries(await getAllEntries());
+  }, []);
+
+  useReloadOnVisible(reloadEntries);
 
   const preview = useMemo(
     () => filterEntriesForExport(entries, filters, taxYearStart),
@@ -123,7 +130,9 @@ export function ExportClient() {
             subtitle={
               filters.scope === "collection" && selectedCollection
                 ? `${selectedCollection.name} · ${preview.length} entr${preview.length === 1 ? "y" : "ies"}`
-                : `${preview.length} entr${preview.length === 1 ? "y" : "ies"} in range`
+                : filters.preset === "all"
+                  ? `${preview.length} saved entr${preview.length === 1 ? "y" : "ies"}`
+                  : `${preview.length} entr${preview.length === 1 ? "y" : "ies"} in range`
             }
           />
         </div>
@@ -173,6 +182,7 @@ export function ExportClient() {
               <div className="flex flex-wrap gap-2">
                 {(
                   [
+                    ["all", "All saved"],
                     ["this_month", "This month"],
                     ["this_quarter", "This quarter"],
                     ["this_tax_year", "This tax year"],
@@ -248,7 +258,7 @@ export function ExportClient() {
             </div>
           ) : entries.length === 0 ? (
             <EmptyState
-              emoji="📤"
+              withRollie
               title="Nothing to export yet"
               description="Save some receipts first, then come back for tax time."
               actionLabel="Add screenshot"
@@ -258,7 +268,13 @@ export function ExportClient() {
             <EmptyState
               emoji="📅"
               title="No entries match"
-              description="Adjust the range, collection, or filters to include saved receipts."
+              description={
+                entries.length > 0
+                  ? `You have ${entries.length} saved receipt${entries.length === 1 ? "" : "s"}, but none match the current filters. Try All saved or widen the date range.`
+                  : "Adjust the range, collection, or filters to include saved receipts."
+              }
+              actionLabel={entries.length > 0 ? "Show all saved" : undefined}
+              onAction={entries.length > 0 ? () => updateFilter("preset", "all") : undefined}
             />
           ) : (
             <>

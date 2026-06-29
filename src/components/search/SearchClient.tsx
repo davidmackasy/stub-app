@@ -158,7 +158,8 @@ export function SearchClient() {
             </p>
             {results.length === 0 ? (
               <EmptyState
-                emoji={entries.length === 0 && !hasActiveFilters ? "🧾" : "🔍"}
+                withRollie={entries.length === 0 && !hasActiveFilters}
+                emoji={entries.length === 0 && !hasActiveFilters ? undefined : "🔍"}
                 title={
                   entries.length === 0 && !hasActiveFilters
                     ? "No entries yet"

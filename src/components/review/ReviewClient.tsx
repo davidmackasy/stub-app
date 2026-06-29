@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ComingSoon } from "@/components/ComingSoon";
 import { PageHeader } from "@/components/PageHeader";
+import { RollieParsing } from "@/components/mascot/RollieParsing";
 import { FieldLabel, FormInput, LowConfidenceField } from "@/components/review/ReviewFields";
 import { isActive } from "@/lib/features";
 import {
@@ -263,12 +264,7 @@ export function ReviewClient() {
         </div>
 
         <div>
-          {parsing && (
-            <div className="flex min-h-[280px] flex-col items-center justify-center">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-receipt border-t-transparent" />
-              <p className="mt-4 text-sm text-clay">Reading receipt…</p>
-            </div>
-          )}
+          {parsing && <RollieParsing />}
 
           {!parsing && error && !showForm && (
             <div className="rounded-2xl border border-receipt/30 bg-receipt/5 px-4 py-8 text-center">

@@ -143,6 +143,7 @@ export function HistoryClient() {
       ) : entries.length === 0 ? (
         <div className="mt-8">
           <EmptyState
+            withRollie
             title="No entries yet"
             description="Your receipt tape is empty. Add a screenshot to start building history."
             actionLabel="Add screenshot"

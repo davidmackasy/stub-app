@@ -111,6 +111,7 @@ export function HomeClient() {
             </div>
           ) : entries.length === 0 ? (
             <EmptyState
+              withRollie
               title="No receipts yet"
               description="Tap the camera button to add your first screenshot. It'll print into your tape here."
               actionLabel="Add screenshot"

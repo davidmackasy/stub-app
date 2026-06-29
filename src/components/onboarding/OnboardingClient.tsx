@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Rollie } from "@/components/mascot/Rollie";
 import { markOnboardingComplete } from "@/lib/onboarding";
 
 const SCREENS = [
@@ -43,10 +44,19 @@ export function OnboardingClient() {
       </div>
 
       <div className="flex flex-1 flex-col justify-center">
-        <div className="rounded-2xl bg-paper-elevated p-6 shadow-ambient">
+        <div className="relative rounded-2xl bg-paper-elevated p-6 shadow-ambient">
+          {step === 0 && (
+            <div className="absolute -right-1 -top-2 z-10">
+              <Rollie size={40} stamping />
+            </div>
+          )}
           <div className="tape-divider mb-6" />
           {[0, 1, 2].map((i) => (
-            <div key={i} className="flex items-center gap-3 py-3">
+            <div
+              key={i}
+              className={`flex items-center gap-3 py-3 ${step === 0 ? "animate-print-in" : ""}`}
+              style={step === 0 ? { animationDelay: `${i * 150}ms` } : undefined}
+            >
               <div className="category-tile flex h-10 w-10 items-center justify-center rounded-xl shadow-contact">
                 <span aria-hidden>{i === 0 ? "🍽" : i === 1 ? "💻" : "✈"}</span>
               </div>
