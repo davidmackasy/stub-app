@@ -1,5 +1,5 @@
 import { BottomNav, TopNav } from "@/components/BottomNav";
-import { CaptureFab } from "@/components/CaptureFab";
+import { RollieChatWidget } from "@/components/mascot/RollieChatWidget";
 import { isActive } from "@/lib/features";
 import { TAB_NAV } from "@/lib/nav";
 
@@ -20,7 +20,7 @@ export function AppShell({ children }: AppShellProps) {
       >
         {children}
       </main>
-      <CaptureFab />
+      <RollieChatWidget />
       <BottomNav />
     </div>
   );

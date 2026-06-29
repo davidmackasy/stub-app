@@ -130,12 +130,9 @@ export function SettingsClient() {
 
         <section className="space-y-3">
           <p className="text-sm text-clay">Rollie</p>
-          <Link
-            href="/"
-            className="touch-target block w-full rounded-xl border border-hairline bg-paper-elevated px-4 py-3 text-left text-sm text-ink shadow-contact"
-          >
-            Ask Rollie on Home →
-          </Link>
+          <p className="rounded-xl border border-hairline bg-paper-elevated px-4 py-3 text-sm text-clay shadow-contact">
+            Tap the Rollie button in the bottom-right corner to ask about your receipts.
+          </p>
           <Link
             href="/onboarding"
             className="touch-target block w-full rounded-xl border border-hairline bg-paper-elevated px-4 py-3 text-left text-sm text-ink shadow-contact"

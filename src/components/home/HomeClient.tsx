@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/ReceiptRow";
 import { SummaryPanel } from "@/components/ui/SummaryPanel";
 import { ValueMeter } from "@/components/ui/ValueMeter";
-import { RollieAssistant } from "@/components/mascot/RollieAssistant";
 import { computeCategoryTotals, getAllEntries } from "@/lib/db/entries";
 import { useReloadOnVisible } from "@/hooks/useReloadOnVisible";
 import { consumeNewEntryIds } from "@/lib/new-entries-session";
@@ -105,17 +104,6 @@ export function HomeClient() {
           <ValueMeter stats={stats} currency={currency} newMilestones={newMilestones} />
         )}
 
-        {!loading && (
-          <div className="mt-4 lg:hidden">
-            <RollieAssistant
-              entries={entries}
-              stats={stats}
-              currency={currency}
-              compact={entries.length === 0}
-            />
-          </div>
-        )}
-
         <div className="mt-8">
           {loading ? (
             <div className="flex justify-center py-16">
@@ -125,7 +113,7 @@ export function HomeClient() {
             <EmptyState
               withRollie
               title="No receipts yet"
-              description="Tap the camera button to add your first screenshot. It'll print into your tape here."
+              description="Use Add screenshot in the header, or tap Rollie in the corner to ask me anything once you're set up."
               actionLabel="Add screenshot"
               actionHref="/capture"
             />
@@ -156,17 +144,12 @@ export function HomeClient() {
       </div>
 
       <aside className="hidden lg:block">
-        {!loading && (
-          <RollieAssistant entries={entries} stats={stats} currency={currency} />
-        )}
-        <div className="mt-4">
-          <SummaryPanel
-            totalLabel="All time"
-            totalAmount={entries.reduce((s, e) => s + e.total, 0)}
-            currency={currency}
-            categories={categoryTotals}
-          />
-        </div>
+        <SummaryPanel
+          totalLabel="All time"
+          totalAmount={entries.reduce((s, e) => s + e.total, 0)}
+          currency={currency}
+          categories={categoryTotals}
+        />
         {!loading && entries.length > 0 && (
           <div className="mt-4">
             <ValueMeter stats={stats} currency={currency} newMilestones={newMilestones} />

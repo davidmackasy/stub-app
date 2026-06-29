@@ -29,14 +29,63 @@ export const PRESET_QUESTIONS: PresetQuestion[] = [
   { id: "largest_receipt", label: "What's my largest receipt?" },
 ];
 
-function monthTotal(entries: SpendEntry[]): number {
-  const now = new Date();
+function monthTotal(entries: SpendEntry[], ref = new Date()): number {
   return entries
     .filter((e) => {
       const d = new Date(e.purchasedAt);
-      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      return d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear();
     })
     .reduce((sum, e) => sum + e.total, 0);
+}
+
+function monthEntryCount(entries: SpendEntry[], ref = new Date()): number {
+  return entries.filter((e) => {
+    const d = new Date(e.purchasedAt);
+    return d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear();
+  }).length;
+}
+
+function buildMerchantTotals(entries: SpendEntry[]) {
+  const map = new Map<
+    string,
+    { merchant: string; total: number; count: number; lastDate: string }
+  >();
+
+  for (const e of entries) {
+    const key = e.merchant.trim().toLowerCase();
+    const cur = map.get(key) ?? {
+      merchant: e.merchant,
+      total: 0,
+      count: 0,
+      lastDate: e.purchasedAt,
+    };
+    cur.total += e.total;
+    cur.count += 1;
+    if (e.purchasedAt > cur.lastDate) cur.lastDate = e.purchasedAt;
+    map.set(key, cur);
+  }
+
+  return [...map.values()].sort((a, b) => b.total - a.total);
+}
+
+function findMerchantMatches(entries: SpendEntry[], question: string) {
+  const q = question.toLowerCase();
+  const words = q.split(/\s+/).filter((w) => w.length > 2);
+  const merchants = buildMerchantTotals(entries);
+
+  return merchants
+    .filter((m) => {
+      const name = m.merchant.toLowerCase();
+      if (q.includes(name) || name.includes(q.trim())) return true;
+      return words.some((w) => name.includes(w));
+    })
+    .slice(0, 15)
+    .map((m) => ({
+      merchant: m.merchant,
+      total: m.total,
+      count: m.count,
+      last_date: m.lastDate.slice(0, 10),
+    }));
 }
 
 export function answerPresetQuestion(
@@ -46,7 +95,7 @@ export function answerPresetQuestion(
   currency: string
 ): string {
   if (entries.length === 0) {
-    return "You don't have any receipts saved yet. Tap Add screenshot and I'll help you track everything from there.";
+    return "You don't have any receipts saved yet. Use Add screenshot in the header and I'll help you track everything from there.";
   }
 
   switch (id) {
@@ -55,16 +104,14 @@ export function answerPresetQuestion(
       return `You've logged ${formatMoney(total, currency)} across ${entries.length} receipt${entries.length === 1 ? "" : "s"}. Every one still has its proof attached.`;
     }
     case "this_month": {
-      const total = monthTotal(entries);
-      const count = entries.filter((e) => {
-        const d = new Date(e.purchasedAt);
-        const now = new Date();
-        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-      }).length;
+      const now = new Date();
+      const total = monthTotal(entries, now);
+      const count = monthEntryCount(entries, now);
+      const label = now.toLocaleDateString("en-CA", { month: "long", year: "numeric" });
       if (count === 0) {
-        return `Nothing logged this month yet — but you have ${entries.length} receipt${entries.length === 1 ? "" : "s"} in your tape from other dates. Check Export with "All saved" to include them.`;
+        return `Nothing in ${label} yet. You have ${entries.length} receipt${entries.length === 1 ? "" : "s"} in other months — ask me "How much have I logged in total?" or name a specific month.`;
       }
-      return `This month you've logged ${formatMoney(total, currency)} across ${count} receipt${count === 1 ? "" : "s"}.`;
+      return `In ${label} you've logged ${formatMoney(total, currency)} across ${count} receipt${count === 1 ? "" : "s"}.`;
     }
     case "top_category": {
       const totals = computeCategoryTotals(entries);
@@ -108,35 +155,87 @@ export function answerPresetQuestion(
   }
 }
 
-export function buildRollieContext(entries: SpendEntry[], stats: StubStats, currency: string) {
+export function buildRollieContext(
+  entries: SpendEntry[],
+  stats: StubStats,
+  currency: string,
+  question?: string
+) {
+  const now = new Date();
   const categoryTotals = computeCategoryTotals(entries);
-  const byMonth = new Map<string, number>();
+  const byMonth = new Map<string, { total: number; count: number }>();
   for (const e of entries) {
     const key = monthKey(e.purchasedAt);
-    byMonth.set(key, (byMonth.get(key) ?? 0) + e.total);
+    const cur = byMonth.get(key) ?? { total: 0, count: 0 };
+    cur.total += e.total;
+    cur.count += 1;
+    byMonth.set(key, cur);
   }
+
+  const merchantTotals = buildMerchantTotals(entries);
+  const dates = entries.map((e) => e.purchasedAt.slice(0, 10)).sort();
+
+  const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
   return {
     currency,
+    today: now.toISOString().slice(0, 10),
     entry_count: entries.length,
     total_logged: entries.reduce((s, e) => s + e.total, 0),
-    this_month_total: monthTotal(entries),
+    date_range:
+      dates.length > 0 ? { earliest: dates[0], latest: dates[dates.length - 1] } : null,
+    this_month: {
+      label: now.toLocaleDateString("en-CA", { month: "long", year: "numeric" }),
+      total: monthTotal(entries, now),
+      count: monthEntryCount(entries, now),
+    },
+    last_month: {
+      label: lastMonth.toLocaleDateString("en-CA", { month: "long", year: "numeric" }),
+      total: monthTotal(entries, lastMonth),
+      count: monthEntryCount(entries, lastMonth),
+    },
     tax_ready_total: stats.taxReadyTotal,
     receipts_protected: stats.receiptsProtected,
     logging_streak_weeks: stats.loggingStreakWeeks,
     flagged_count: entries.filter((e) => e.isTaxDeductible === true).length,
+    flagged_total: entries
+      .filter((e) => e.isTaxDeductible === true)
+      .reduce((s, e) => s + e.total, 0),
     total_tax: entries.reduce((s, e) => s + (e.taxAmount ?? 0), 0),
     categories: Object.entries(categoryTotals)
       .sort((a, b) => b[1] - a[1])
       .map(([name, total]) => ({ name, total })),
-    by_month: Object.fromEntries(byMonth),
-    recent_entries: entries.slice(0, 12).map((e) => ({
+    by_month: Object.fromEntries(
+      [...byMonth.entries()].map(([month, data]) => [month, data])
+    ),
+    top_merchants: merchantTotals.slice(0, 40).map((m) => ({
+      merchant: m.merchant,
+      total: m.total,
+      count: m.count,
+    })),
+    merchant_matches: question ? findMerchantMatches(entries, question) : [],
+    entries: entries.map((e) => ({
       merchant: e.merchant,
-      total: e.total,
-      currency: e.currency,
+      amount: e.total,
       date: e.purchasedAt.slice(0, 10),
       category: e.category,
       tax_flagged: e.isTaxDeductible === true,
+      tax_amount: e.taxAmount ?? null,
     })),
   };
 }
+
+/** Shown when the Rollie API is unavailable — chips still work locally. */
+export const ROLLIE_API_UNAVAILABLE =
+  "I can't reach my brain right now — try the quick questions below.";
+
+export type RollieChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+export type RollieApiResponse = {
+  type: "answer" | "clarify";
+  message: string;
+  options?: string[];
+};
