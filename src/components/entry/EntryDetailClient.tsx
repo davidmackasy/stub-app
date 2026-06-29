@@ -6,6 +6,13 @@ import { useEffect, useState } from "react";
 import { FieldLabel, FormInput } from "@/components/review/ReviewFields";
 import { HeroCard } from "@/components/ui/HeroCard";
 import {
+  ProtectionBlock,
+  entryToProtectionForm,
+  protectionFormToEntryFields,
+} from "@/components/protections/ProtectionBlock";
+import { ProtectionBadges } from "@/components/protections/ProtectionBadges";
+import { PROTECTION_DISCLAIMER, formatProtectionDate } from "@/lib/protections";
+import {
   addEntryToCollection,
   getAllCollections,
   removeEntryFromCollection,
@@ -31,6 +38,8 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
   const router = useRouter();
   const [entry, setEntry] = useState<SpendEntry | null>(null);
   const [editing, setEditing] = useState(false);
+  const [editingProtections, setEditingProtections] = useState(false);
+  const [protectionDraft, setProtectionDraft] = useState<ReturnType<typeof entryToProtectionForm> | null>(null);
   const [editFocus, setEditFocus] = useState<"tax" | "notes" | "payment" | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
   const [allCollections, setAllCollections] = useState<Collection[]>([]);
@@ -146,6 +155,8 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
         </p>
       )}
 
+      <ProtectionBadges entry={entry} />
+
       {imageUrl && (
         <div className="mt-6 rounded-2xl border border-hairline bg-paper-elevated p-4 shadow-contact">
           <p className="mb-3 text-xs uppercase tracking-wide text-clay">Receipt proof</p>
@@ -157,7 +168,41 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
         </div>
       )}
 
-      {editing ? (
+      {editingProtections && protectionDraft ? (
+        <div className="mt-6">
+          <ProtectionBlock
+            category={entry.category}
+            purchasedAt={entry.purchasedAt.slice(0, 10)}
+            value={protectionDraft}
+            onChange={setProtectionDraft}
+          />
+          <div className="mt-3 flex gap-3">
+            <button
+              type="button"
+              onClick={async () => {
+                const updated = { ...entry, ...protectionFormToEntryFields(protectionDraft) };
+                await putEntry(updated);
+                setEntry(updated);
+                setEditingProtections(false);
+                setProtectionDraft(null);
+              }}
+              className="flex-1 rounded-xl bg-receipt py-3 text-sm text-paper shadow-receipt"
+            >
+              Save protections
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingProtections(false);
+                setProtectionDraft(null);
+              }}
+              className="flex-1 rounded-xl border border-hairline py-3 text-sm text-clay"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : editing ? (
         <div className="mt-6">
           <EditForm
             entry={entry}
@@ -173,7 +218,16 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
         </div>
       ) : (
         <>
-          <ViewFields entry={entry} onAddTax={() => startEdit("tax")} onAddNote={() => startEdit("notes")} onAddPayment={() => startEdit("payment")} />
+          <ViewFields
+            entry={entry}
+            onAddTax={() => startEdit("tax")}
+            onAddNote={() => startEdit("notes")}
+            onAddPayment={() => startEdit("payment")}
+            onEditProtections={() => {
+              setProtectionDraft(entryToProtectionForm(entry));
+              setEditingProtections(true);
+            }}
+          />
 
           {allCollections.length > 0 && (
             <div className="mt-6 rounded-2xl bg-paper-elevated p-4 shadow-contact">
@@ -224,10 +278,12 @@ type ViewFieldsProps = {
   onAddTax: () => void;
   onAddNote: () => void;
   onAddPayment: () => void;
+  onEditProtections: () => void;
 };
 
-function ViewFields({ entry, onAddTax, onAddNote, onAddPayment }: ViewFieldsProps) {
+function ViewFields({ entry, onAddTax, onAddNote, onAddPayment, onEditProtections }: ViewFieldsProps) {
   return (
+    <>
     <dl className="mt-6 divide-y divide-hairline rounded-2xl bg-paper-elevated shadow-contact">
       <DetailRow label="Category" value={entry.category} />
       <DetailRow
@@ -261,6 +317,37 @@ function ViewFields({ entry, onAddTax, onAddNote, onAddPayment }: ViewFieldsProp
         }
       />
     </dl>
+
+    <div className="mt-4 rounded-2xl bg-paper-elevated p-4 shadow-contact">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs uppercase tracking-wide text-clay">Protections</p>
+        <button
+          type="button"
+          onClick={onEditProtections}
+          className="text-xs text-receipt"
+        >
+          Edit
+        </button>
+      </div>
+      <p className="mt-1 text-[10px] text-clay">{PROTECTION_DISCLAIMER}</p>
+      <dl className="mt-3 space-y-2 text-sm">
+        <div className="flex justify-between gap-4">
+          <dt className="text-clay">Returnable until</dt>
+          <dd className="text-ink">
+            {entry.returnableUntil
+              ? formatProtectionDate(entry.returnableUntil)
+              : "Not set"}
+          </dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-clay">Under warranty until</dt>
+          <dd className="text-ink">
+            {entry.warrantyUntil ? formatProtectionDate(entry.warrantyUntil) : "Not set"}
+          </dd>
+        </div>
+      </dl>
+    </div>
+    </>
   );
 }
 

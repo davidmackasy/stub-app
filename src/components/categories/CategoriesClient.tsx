@@ -14,8 +14,24 @@ import {
 import { useReloadOnVisible } from "@/hooks/useReloadOnVisible";
 import { formatMoney } from "@/lib/format";
 import { newId } from "@/lib/id";
+import { getCategoryGradient, getCategoryIcon } from "@/lib/category-icons";
+import { OTHER_CATEGORY } from "@/lib/categories";
 import { UNCATEGORIZED_CATEGORY } from "@/lib/types";
 import type { Category } from "@/lib/types";
+
+function sortCategories(cats: Category[]): Category[] {
+  const rank = (name: string) => {
+    if (name === UNCATEGORIZED_CATEGORY) return 2;
+    if (name === OTHER_CATEGORY) return 1;
+    return 0;
+  };
+  return [...cats].sort((a, b) => {
+    const ra = rank(a.name);
+    const rb = rank(b.name);
+    if (ra !== rb) return ra - rb;
+    return a.name.localeCompare(b.name);
+  });
+}
 
 export function CategoriesClient() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -29,7 +45,7 @@ export function CategoriesClient() {
 
   const load = useCallback(async () => {
     const [cats, entries] = await Promise.all([getAllCategories(), getAllEntries()]);
-    setCategories(cats.sort((a, b) => a.name.localeCompare(b.name)));
+    setCategories(sortCategories(cats));
     setTotals(computeCategoryTotals(entries));
     const counts: Record<string, number> = {};
     for (const e of entries) {
@@ -174,7 +190,13 @@ export function CategoriesClient() {
                   </div>
                 ) : (
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
+                    <div
+                      className={`mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br shadow-contact ${getCategoryGradient(cat.name)}`}
+                      aria-hidden
+                    >
+                      <span className="text-lg">{getCategoryIcon(cat.name)}</span>
+                    </div>
+                    <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{cat.name}</p>
                       <p className="text-sm text-clay">
                         {formatMoney(totals[cat.name] ?? 0)}

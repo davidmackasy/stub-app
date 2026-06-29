@@ -24,6 +24,7 @@ Thank you!`,
       total: 23.49,
       tax: 8.0,
       dateHigh: true,
+      category: "Dining & Restaurants",
     },
   },
   {
@@ -41,6 +42,7 @@ Visa **** 4242`,
       merchant: "STARBUCKS COFFEE",
       total: 6.04,
       tax: 0.29,
+      category: "Dining & Restaurants",
     },
   },
   {
@@ -58,6 +60,7 @@ Amount Due             37.83`,
       merchant: "STAPLES BUSINESS DEPOT",
       total: 37.83,
       tax: 4.35,
+      category: "Office & Supplies",
     },
   },
   {
@@ -76,6 +79,7 @@ TOTAL                 65.95`,
     expected: {
       merchant: "SHELL CANADA",
       total: 65.95,
+      category: "Gas & Fuel",
     },
   },
   {
@@ -93,6 +97,7 @@ Paid via Visa`,
     expected: {
       merchant: "GitHub, Inc.",
       total: 4.0,
+      category: "Software & Subscriptions",
     },
   },
   {
@@ -111,6 +116,7 @@ Grand Total           241.82`,
       merchant: "MARRIOTT HOTELS",
       total: 241.82,
       tax: 27.82,
+      category: "Travel & Lodging",
     },
   },
   {
@@ -130,6 +136,7 @@ Paid with Apple Pay`,
       merchant: "Uber",
       total: 36.73,
       tax: 4.23,
+      category: "Transit & Parking",
     },
   },
   {
@@ -146,6 +153,7 @@ TOTAL                 160.88`,
       merchant: "COSTCO WHOLESALE",
       total: 160.88,
       tax: 18.51,
+      category: "Groceries",
     },
   },
   {
@@ -162,6 +170,27 @@ Balance Due            56.49`,
       merchant: "CANADIAN TIRE",
       total: 56.49,
       tax: 6.5,
+      category: "Home & Hardware",
+    },
+  },
+  {
+    name: "Drugstore",
+    text: `SHOPPERS DRUG MART
+Store #1234
+Toronto ON
+
+2025-04-10
+
+Tylenol                 12.99
+Vitamins                 8.49
+Subtotal                21.48
+HST                      2.79
+TOTAL                   24.27`,
+    expected: {
+      merchant: "SHOPPERS DRUG MART",
+      total: 24.27,
+      tax: 2.79,
+      category: "Drugstore & Pharmacy",
     },
   },
   {
@@ -178,6 +207,7 @@ Total Paid               67.79`,
       merchant: "Adobe Systems",
       total: 67.79,
       tax: 7.8,
+      category: "Software & Subscriptions",
     },
   },
 ];

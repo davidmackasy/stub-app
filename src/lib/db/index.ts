@@ -1,7 +1,8 @@
 import { openDB, type IDBPDatabase } from "idb";
-import { DEFAULT_CATEGORIES } from "@/lib/types";
+import { DEFAULT_CATEGORIES } from "@/lib/categories";
 import { DEFAULT_SETTINGS } from "@/lib/settings-types";
 import { DB_NAME, DB_VERSION, type StubDB, type StubDatabase } from "./schema";
+import { migrateCategoryCatalog } from "./migrate-categories";
 
 let dbPromise: Promise<StubDatabase> | null = null;
 
@@ -83,6 +84,7 @@ export async function getDb(): Promise<StubDatabase> {
       },
     }).then(async (db) => {
       await seedCategories(db);
+      await migrateCategoryCatalog(db);
       await seedSettings(db);
       return db;
     });

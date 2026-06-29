@@ -1,11 +1,5 @@
+import { guessCategoryFromText } from "@/lib/categories";
 import type { ConfidentField, ParsedReceipt } from "./types";
-
-const CATEGORY_KEYWORDS: Record<string, string[]> = {
-  Meals: ["restaurant", "cafe", "coffee", "food", "pizza", "burger", "doordash", "uber eats", "tim hortons", "starbucks"],
-  Software: ["software", "saas", "subscription", "adobe", "github", "aws", "cloud", "microsoft"],
-  Supplies: ["office", "supplies", "staples", "depot", "hardware", "costco", "walmart"],
-  Travel: ["hotel", "airbnb", "flight", "airline", "uber", "lyft", "gas", "fuel", "shell", "petro"],
-};
 
 function parseAmount(text: string): number | null {
   const patterns = [
@@ -193,13 +187,9 @@ function extractPaymentMethod(lines: string[]): ConfidentField<string | null> {
 }
 
 function guessCategory(text: string, defaultCategory: string): ConfidentField<string> {
-  const lower = text.toLowerCase();
-  for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
-    if (keywords.some((kw) => lower.includes(kw))) {
-      return { value: category, confidence: "high" };
-    }
-  }
-  return { value: defaultCategory, confidence: "low" };
+  const category = guessCategoryFromText(text, defaultCategory);
+  const matched = category !== defaultCategory;
+  return { value: category, confidence: matched ? "high" : "low" };
 }
 
 function computeOverallConfidence(result: Omit<ParsedReceipt, "overallConfidence" | "parseSource">): number {

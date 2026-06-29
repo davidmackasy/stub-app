@@ -29,6 +29,14 @@ for (const fixture of RECEIPT_FIXTURES) {
     }
   }
 
+  if ("category" in fixture.expected && fixture.expected.category) {
+    if (result.category.value !== fixture.expected.category) {
+      issues.push(
+        `category: got "${result.category.value}", expected "${fixture.expected.category}"`
+      );
+    }
+  }
+
   if (issues.length === 0) {
     passed++;
     console.log(`✓ ${fixture.name}`);

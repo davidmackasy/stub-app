@@ -16,6 +16,14 @@ export type SpendEntry = {
   status: SpendEntryStatus;
   isTaxDeductible: boolean | null;
   collectionIds?: string[];
+  /** ISO date (YYYY-MM-DD) end of estimated return window; null = none */
+  returnableUntil?: string | null;
+  returnReminderEnabled?: boolean;
+  returnReminderDaysBefore?: number | null;
+  /** ISO date (YYYY-MM-DD) end of estimated warranty; null = none */
+  warrantyUntil?: string | null;
+  warrantyReminderEnabled?: boolean;
+  warrantyReminderDaysBefore?: number | null;
 };
 
 export type CollectionKind = "client" | "trip" | "tax_year" | "custom";
@@ -53,10 +61,4 @@ export type Category = {
 export const DEFAULT_CURRENCY = "CAD";
 export const UNCATEGORIZED_CATEGORY = "Uncategorized";
 
-export const DEFAULT_CATEGORIES: Omit<Category, "id" | "createdAt">[] = [
-  { name: "Meals", isDefaultDeductible: false },
-  { name: "Software", isDefaultDeductible: true },
-  { name: "Supplies", isDefaultDeductible: true },
-  { name: "Travel", isDefaultDeductible: true },
-  { name: "Other", isDefaultDeductible: false },
-];
+export { DEFAULT_CATEGORIES, OTHER_CATEGORY } from "@/lib/categories";

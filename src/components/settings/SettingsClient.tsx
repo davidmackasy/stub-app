@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { CategoriesClient } from "@/components/categories/CategoriesClient";
-import { getAllEntries } from "@/lib/db/entries";
+import { getAllCategories, getAllEntries } from "@/lib/db/entries";
 import { resetDb } from "@/lib/db/index";
 import { getSettings, saveSettings } from "@/lib/settings";
 import type { AppSettings } from "@/lib/settings-types";
@@ -18,13 +18,17 @@ const MONTHS = [
 export function SettingsClient() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [entryCount, setEntryCount] = useState(0);
+  const [categoryNames, setCategoryNames] = useState<string[]>([]);
   const [showCategories, setShowCategories] = useState(false);
 
   useEffect(() => {
-    Promise.all([getSettings(), getAllEntries()]).then(([s, entries]) => {
-      setSettings(s);
-      setEntryCount(entries.length);
-    });
+    Promise.all([getSettings(), getAllEntries(), getAllCategories()]).then(
+      ([s, entries, cats]) => {
+        setSettings(s);
+        setEntryCount(entries.length);
+        setCategoryNames(cats.map((c) => c.name).sort((a, b) => a.localeCompare(b)));
+      }
+    );
   }, []);
 
   async function update(partial: Partial<AppSettings>) {
@@ -119,7 +123,7 @@ export function SettingsClient() {
               onChange={(e) => update({ defaultCategory: e.target.value })}
               className="w-full bg-transparent text-sm text-ink outline-none"
             >
-              {["Meals", "Software", "Supplies", "Travel", "Other", "Uncategorized"].map((c) => (
+              {categoryNames.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>

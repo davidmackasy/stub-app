@@ -6,6 +6,10 @@ import { useRouter } from "next/navigation";
 import { ComingSoon } from "@/components/ComingSoon";
 import { PageHeader } from "@/components/PageHeader";
 import { RollieParsing } from "@/components/mascot/RollieParsing";
+import {
+  ProtectionBlock,
+  protectionFormToEntryFields,
+} from "@/components/protections/ProtectionBlock";
 import { FieldLabel, FormInput, LowConfidenceField } from "@/components/review/ReviewFields";
 import { isActive } from "@/lib/features";
 import {
@@ -27,6 +31,10 @@ import {
   parsedToForm,
 } from "@/lib/parse/helpers";
 import { getSettings } from "@/lib/settings";
+import {
+  buildDefaultProtectionForm,
+  type ProtectionFormState,
+} from "@/lib/protections";
 import type { SpendEntry } from "@/lib/types";
 
 type FormState = {
@@ -54,6 +62,7 @@ export function ReviewClient() {
   const [manualEntry, setManualEntry] = useState(false);
   const [lowQuality, setLowQuality] = useState(false);
   const [parseAttempt, setParseAttempt] = useState(0);
+  const [protection, setProtection] = useState<ProtectionFormState | null>(null);
 
   const showReview = isActive("review") || !!session;
 
@@ -100,6 +109,7 @@ export function ReviewClient() {
         }
 
         setForm(formData);
+        setProtection(buildDefaultProtectionForm(formData.category, formData.purchasedAt));
         setManualEntry(needsManual);
         setLowQuality(isLowQualityParse(result));
         setParseFailed(false);
@@ -112,6 +122,7 @@ export function ReviewClient() {
           currency: settings.defaultCurrency,
           paymentMethod: "",
         });
+        setProtection(buildDefaultProtectionForm(settings.defaultCategory, parsedToForm(fallback).purchasedAt));
         setParseFailed(true);
         setManualEntry(true);
       }
@@ -161,7 +172,7 @@ export function ReviewClient() {
   }
 
   const position = queuePosition();
-  const showForm = !parsing && form && parsed && imageUrl;
+  const showForm = !parsing && form && parsed && imageUrl && protection;
 
   async function handleDiscard() {
     if (!imageId) return;
@@ -219,6 +230,7 @@ export function ReviewClient() {
         rawText: parsed.rawText,
         status: manualEntry || lowQuality ? "needs_review" : "confirmed",
         isTaxDeductible: matchedCat?.isDefaultDeductible ?? null,
+        ...protectionFormToEntryFields(protection!),
       };
 
       await putEntry(entry);
@@ -384,7 +396,11 @@ export function ReviewClient() {
                 <select
                   id="category"
                   value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  onChange={(e) => {
+                    const category = e.target.value;
+                    setForm({ ...form, category });
+                    setProtection(buildDefaultProtectionForm(category, form.purchasedAt));
+                  }}
                   className={`w-full min-h-[48px] rounded-xl border bg-paper px-3 py-3 text-sm shadow-contact outline-none focus:border-receipt ${
                     parsed.category.confidence === "low"
                       ? "border-receipt/50 bg-receipt/[0.04] ring-2 ring-receipt/15"
@@ -408,6 +424,15 @@ export function ReviewClient() {
                     onChange={(v) => setForm({ ...form, paymentMethod: v })}
                   />
                 </div>
+              )}
+
+              {protection && (
+                <ProtectionBlock
+                  category={form.category}
+                  purchasedAt={form.purchasedAt}
+                  value={protection}
+                  onChange={setProtection}
+                />
               )}
 
               {error && (

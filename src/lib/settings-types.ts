@@ -10,6 +10,7 @@ export type AppSettings = {
   exportIncludeImages: boolean;
   milestonesEarned: string[];
   exportCount: number;
+  categoryCatalogVersion?: number;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
