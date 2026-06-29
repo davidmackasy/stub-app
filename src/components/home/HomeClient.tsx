@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/ReceiptRow";
 import { SummaryPanel } from "@/components/ui/SummaryPanel";
 import { ValueMeter } from "@/components/ui/ValueMeter";
+import { ClosingSoonCard } from "@/components/protections/ClosingSoonCard";
 import { computeCategoryTotals, getAllEntries } from "@/lib/db/entries";
 import { useReloadOnVisible } from "@/hooks/useReloadOnVisible";
 import { consumeNewEntryIds } from "@/lib/new-entries-session";
@@ -101,7 +102,21 @@ export function HomeClient() {
         />
 
         {!loading && entries.length > 0 && (
+          <ClosingSoonCard entries={entries} />
+        )}
+
+        {!loading && entries.length > 0 && (
           <ValueMeter stats={stats} currency={currency} newMilestones={newMilestones} />
+        )}
+
+        {!loading && entries.length > 0 && (
+          <Link
+            href="/insights"
+            className="mb-4 mt-4 block rounded-2xl border border-hairline bg-paper-elevated p-4 text-center shadow-contact lg:hidden"
+          >
+            <p className="text-sm text-ink">Spending insights</p>
+            <p className="mt-1 text-xs text-clay">Logged receipts only</p>
+          </Link>
         )}
 
         <div className="mt-8">
@@ -144,6 +159,14 @@ export function HomeClient() {
       </div>
 
       <aside className="hidden lg:block">
+        <Link
+          href="/insights"
+          className="mb-4 block rounded-2xl border border-hairline bg-paper-elevated p-4 shadow-contact transition hover:border-receipt/30"
+        >
+          <p className="text-sm text-ink">Spending insights</p>
+          <p className="mt-1 text-xs text-clay">Based on receipts you&apos;ve logged</p>
+          <span className="mt-2 inline-block text-xs text-receipt">View breakdown →</span>
+        </Link>
         <SummaryPanel
           totalLabel="All time"
           totalAmount={entries.reduce((s, e) => s + e.total, 0)}

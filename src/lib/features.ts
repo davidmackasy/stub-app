@@ -8,6 +8,8 @@ export const FEATURES = {
   categories: { active: true, label: "Categories" },
   search: { active: true, label: "Search & filter" },
   export: { active: true, label: "Export" },
+  protections: { active: true, label: "Protections" },
+  insights: { active: true, label: "Spending insights" },
   settings: { active: true, label: "Settings" },
   onboarding: { active: true, label: "Onboarding" },
   // Phase 4 — stays off until everything above is verified
