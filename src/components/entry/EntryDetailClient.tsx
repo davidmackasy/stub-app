@@ -11,7 +11,7 @@ import {
   protectionFormToEntryFields,
 } from "@/components/protections/ProtectionBlock";
 import { ProtectionBadges } from "@/components/protections/ProtectionBadges";
-import { PROTECTION_DISCLAIMER, formatProtectionDate } from "@/lib/protections";
+import { PROTECTION_DISCLAIMER, entryHasProtection, formatProtectionDate, shouldOfferProtections } from "@/lib/protections";
 import {
   addEntryToCollection,
   getAllCollections,
@@ -140,6 +140,9 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
     setEditing(true);
   }
 
+  const showProtectionTracking =
+    entryHasProtection(entry) && shouldOfferProtections(entry.category, entry.merchant);
+
   return (
     <div className="py-6 pb-8 lg:py-8">
       <HeroCard
@@ -155,7 +158,17 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
         </p>
       )}
 
-      <ProtectionBadges entry={entry} />
+      {showProtectionTracking && <ProtectionBadges entry={entry} />}
+
+      {showProtectionTracking && !editingProtections && !editing && (
+        <Link
+          href={`/protection/${entry.id}`}
+          className="mt-4 flex items-center justify-between rounded-xl border border-hairline bg-paper-elevated px-4 py-3 text-sm shadow-contact"
+        >
+          <span className="text-ink">Open protection tracking</span>
+          <span className="text-receipt">→</span>
+        </Link>
+      )}
 
       {imageUrl && (
         <div className="mt-6 rounded-2xl border border-hairline bg-paper-elevated p-4 shadow-contact">
@@ -172,6 +185,7 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
         <div className="mt-6">
           <ProtectionBlock
             category={entry.category}
+            merchant={entry.merchant}
             purchasedAt={entry.purchasedAt.slice(0, 10)}
             value={protectionDraft}
             onChange={setProtectionDraft}
@@ -223,10 +237,15 @@ export function EntryDetailClient({ id }: EntryDetailClientProps) {
             onAddTax={() => startEdit("tax")}
             onAddNote={() => startEdit("notes")}
             onAddPayment={() => startEdit("payment")}
-            onEditProtections={() => {
-              setProtectionDraft(entryToProtectionForm(entry));
-              setEditingProtections(true);
-            }}
+            onEditProtections={
+              showProtectionTracking
+                ? () => {
+                    setProtectionDraft(entryToProtectionForm(entry));
+                    setEditingProtections(true);
+                  }
+                : undefined
+            }
+            showProtections={showProtectionTracking}
           />
 
           {allCollections.length > 0 && (
@@ -278,10 +297,18 @@ type ViewFieldsProps = {
   onAddTax: () => void;
   onAddNote: () => void;
   onAddPayment: () => void;
-  onEditProtections: () => void;
+  onEditProtections?: () => void;
+  showProtections: boolean;
 };
 
-function ViewFields({ entry, onAddTax, onAddNote, onAddPayment, onEditProtections }: ViewFieldsProps) {
+function ViewFields({
+  entry,
+  onAddTax,
+  onAddNote,
+  onAddPayment,
+  onEditProtections,
+  showProtections,
+}: ViewFieldsProps) {
   return (
     <>
     <dl className="mt-6 divide-y divide-hairline rounded-2xl bg-paper-elevated shadow-contact">
@@ -318,6 +345,7 @@ function ViewFields({ entry, onAddTax, onAddNote, onAddPayment, onEditProtection
       />
     </dl>
 
+    {showProtections && onEditProtections && (
     <div className="mt-4 rounded-2xl bg-paper-elevated p-4 shadow-contact">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs uppercase tracking-wide text-clay">Protections</p>
@@ -347,6 +375,7 @@ function ViewFields({ entry, onAddTax, onAddNote, onAddPayment, onEditProtection
         </div>
       </dl>
     </div>
+    )}
     </>
   );
 }

@@ -18,6 +18,7 @@ export const TAB_NAV: NavItem[] = [
 export const SECONDARY_ROUTES: { feature: FeatureKey; href: string }[] = [
   { feature: "capture", href: "/capture" },
   { feature: "insights", href: "/insights" },
+  { feature: "protections", href: "/protection" },
   { feature: "review", href: "/review" },
   { feature: "entryDetail", href: "/entry" },
   { feature: "categories", href: "/categories" },

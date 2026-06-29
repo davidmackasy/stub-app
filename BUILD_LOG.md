@@ -67,3 +67,5 @@ Append-only log of feature activations.
 | Home closing soon | done | Nudge card when return windows expire within 7 days |
 | Spending insights | done | `/insights` — logged-only reporting by period, category bars, YTD, deductible split |
 | Rollie extensions | done | Protection/deadline context, 3 new preset chips, API grounding for insights |
+| Protection detail page | done | `/protection/[id]` time-bar tracking, Edit dates + View receipt actions |
+| Consumable hard rule | done | No defaults for dining/gas/groceries or Wendy's-style merchants; hidden from Protections list |

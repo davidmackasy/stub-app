@@ -16,6 +16,7 @@ import {
 
 type ProtectionBlockProps = {
   category: string;
+  merchant?: string;
   purchasedAt: string;
   value: ProtectionFormState;
   onChange: (next: ProtectionFormState) => void;
@@ -77,16 +78,22 @@ function applyWarrantyPreset(
   return { warrantyPreset: preset, warrantyUntil: base.toISOString().slice(0, 10) };
 }
 
-export function ProtectionBlock({ category, purchasedAt, value, onChange }: ProtectionBlockProps) {
-  const prevKey = useRef(`${category}|${purchasedAt}`);
+export function ProtectionBlock({
+  category,
+  merchant = "",
+  purchasedAt,
+  value,
+  onChange,
+}: ProtectionBlockProps) {
+  const prevKey = useRef(`${category}|${merchant}|${purchasedAt}`);
 
   useEffect(() => {
-    const key = `${category}|${purchasedAt}`;
+    const key = `${category}|${merchant}|${purchasedAt}`;
     if (prevKey.current === key) return;
     prevKey.current = key;
-    onChange(buildDefaultProtectionForm(category, purchasedAt));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset when category/date changes
-  }, [category, purchasedAt]);
+    onChange(buildDefaultProtectionForm(category, purchasedAt, merchant));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset when category/date/merchant changes
+  }, [category, merchant, purchasedAt]);
 
   const returnDays =
     value.returnPreset === "14"

@@ -65,7 +65,7 @@ export function ProtectionsClient() {
                   {returns.map((item) => (
                     <li key={`${item.entry.id}-return`}>
                       <Link
-                        href={`/entry/${item.entry.id}`}
+                        href={`/protection/${item.entry.id}`}
                         className="flex items-center justify-between gap-3 px-4 py-3.5 active:bg-hairline/30"
                       >
                         <div className="min-w-0">
@@ -98,7 +98,7 @@ export function ProtectionsClient() {
                   {warranties.map((item) => (
                     <li key={`${item.entry.id}-warranty`}>
                       <Link
-                        href={`/entry/${item.entry.id}`}
+                        href={`/protection/${item.entry.id}`}
                         className="flex items-center justify-between gap-3 px-4 py-3.5 active:bg-hairline/30"
                       >
                         <div className="min-w-0">

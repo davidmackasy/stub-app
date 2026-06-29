@@ -33,6 +33,8 @@ import {
 import { getSettings } from "@/lib/settings";
 import {
   buildDefaultProtectionForm,
+  emptyProtectionForm,
+  shouldOfferProtections,
   type ProtectionFormState,
 } from "@/lib/protections";
 import type { SpendEntry } from "@/lib/types";
@@ -109,7 +111,9 @@ export function ReviewClient() {
         }
 
         setForm(formData);
-        setProtection(buildDefaultProtectionForm(formData.category, formData.purchasedAt));
+        setProtection(
+          buildDefaultProtectionForm(formData.category, formData.purchasedAt, formData.merchant)
+        );
         setManualEntry(needsManual);
         setLowQuality(isLowQualityParse(result));
         setParseFailed(false);
@@ -122,7 +126,13 @@ export function ReviewClient() {
           currency: settings.defaultCurrency,
           paymentMethod: "",
         });
-        setProtection(buildDefaultProtectionForm(settings.defaultCategory, parsedToForm(fallback).purchasedAt));
+        setProtection(
+          buildDefaultProtectionForm(
+            settings.defaultCategory,
+            parsedToForm(fallback).purchasedAt,
+            parsedToForm(fallback).merchant
+          )
+        );
         setParseFailed(true);
         setManualEntry(true);
       }
@@ -172,7 +182,9 @@ export function ReviewClient() {
   }
 
   const position = queuePosition();
-  const showForm = !parsing && form && parsed && imageUrl && protection;
+  const showForm = !parsing && form && parsed && imageUrl;
+  const showProtections =
+    showForm && protection && shouldOfferProtections(form.category, form.merchant);
 
   async function handleDiscard() {
     if (!imageId) return;
@@ -230,7 +242,9 @@ export function ReviewClient() {
         rawText: parsed.rawText,
         status: manualEntry || lowQuality ? "needs_review" : "confirmed",
         isTaxDeductible: matchedCat?.isDefaultDeductible ?? null,
-        ...protectionFormToEntryFields(protection!),
+        ...(shouldOfferProtections(form.category, form.merchant)
+          ? protectionFormToEntryFields(protection ?? emptyProtectionForm())
+          : protectionFormToEntryFields(emptyProtectionForm())),
       };
 
       await putEntry(entry);
@@ -329,7 +343,13 @@ export function ReviewClient() {
                 <FormInput
                   id="merchant"
                   value={form.merchant}
-                  onChange={(v) => setForm({ ...form, merchant: v })}
+                  onChange={(v) => {
+                    const merchant = v;
+                    setForm({ ...form, merchant });
+                    setProtection(
+                      buildDefaultProtectionForm(form.category, form.purchasedAt, merchant)
+                    );
+                  }}
                   lowConfidence={parsed.merchant.confidence === "low"}
                   placeholder="Store or vendor name"
                 />
@@ -399,7 +419,9 @@ export function ReviewClient() {
                   onChange={(e) => {
                     const category = e.target.value;
                     setForm({ ...form, category });
-                    setProtection(buildDefaultProtectionForm(category, form.purchasedAt));
+                    setProtection(
+                      buildDefaultProtectionForm(category, form.purchasedAt, form.merchant)
+                    );
                   }}
                   className={`w-full min-h-[48px] rounded-xl border bg-paper px-3 py-3 text-sm shadow-contact outline-none focus:border-receipt ${
                     parsed.category.confidence === "low"
@@ -426,9 +448,10 @@ export function ReviewClient() {
                 </div>
               )}
 
-              {protection && (
+              {showProtections && (
                 <ProtectionBlock
                   category={form.category}
+                  merchant={form.merchant}
                   purchasedAt={form.purchasedAt}
                   value={protection}
                   onChange={setProtection}

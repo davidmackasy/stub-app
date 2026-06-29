@@ -18,7 +18,7 @@ import {
 } from "@/lib/rollie/answers";
 import type { SpendEntry } from "@/lib/types";
 
-const HIDDEN_ON = ["/onboarding", "/review", "/capture", "/entry"];
+const HIDDEN_ON = ["/onboarding", "/review", "/capture", "/entry", "/protection"];
 
 type UiMessage = {
   id: string;

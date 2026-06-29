@@ -27,7 +27,7 @@ export function ClosingSoonCard({ entries }: ClosingSoonCardProps) {
         {closing.slice(0, 3).map((item) => (
           <li key={item.entry.id}>
             <Link
-              href={`/entry/${item.entry.id}`}
+              href={`/protection/${item.entry.id}`}
               className="flex items-center justify-between text-sm"
             >
               <span className="truncate text-ink">{item.entry.merchant}</span>

@@ -1,5 +1,19 @@
 import type { ProtectionFormState } from "./types";
 import { addDaysFromPurchase } from "./dates";
+import { isConsumablePurchase } from "./consumables";
+
+export function emptyProtectionForm(): ProtectionFormState {
+  return {
+    returnPreset: "none",
+    returnableUntil: null,
+    returnReminderEnabled: false,
+    returnReminderDaysBefore: null,
+    warrantyPreset: "none",
+    warrantyUntil: null,
+    warrantyReminderEnabled: false,
+    warrantyReminderDaysBefore: null,
+  };
+}
 
 export type CategoryProtectionDefaults = {
   returnDays: number | null;
@@ -82,8 +96,12 @@ export function getCategoryProtectionDefaults(category: string): CategoryProtect
 
 export function buildDefaultProtectionForm(
   category: string,
-  purchasedAt: string
+  purchasedAt: string,
+  merchant = ""
 ): ProtectionFormState {
+  if (isConsumablePurchase(category, merchant)) {
+    return emptyProtectionForm();
+  }
   const defs = getCategoryProtectionDefaults(category);
   const returnableUntil =
     defs.returnDays != null ? addDaysFromPurchase(purchasedAt, defs.returnDays) : null;
