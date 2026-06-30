@@ -39,7 +39,7 @@ export function TopNav() {
             href="/capture"
             className="rounded-xl bg-receipt px-4 py-2 text-sm text-paper shadow-receipt"
           >
-            Add screenshot
+            + Add screenshot
           </Link>
         )}
       </div>

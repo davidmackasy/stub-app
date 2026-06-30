@@ -136,7 +136,9 @@ function isRecentlyClosed(row: ProtectionRow, now: Date): boolean {
 export function getProtectionStats(rows: ProtectionRow[], now = new Date()): ProtectionStats {
   const active = rows.filter((r) => !r.isClosed);
   return {
-    closingThisWeek: active.filter((r) => r.daysLeft >= 0 && r.daysLeft <= 7).length,
+    closingThisWeek: active.filter(
+      (r) => r.kind === "return" && r.daysLeft >= 0 && r.daysLeft <= 7
+    ).length,
     returnWindowsOpen: active.filter((r) => r.kind === "return").length,
     warrantiesActive: active.filter((r) => r.kind === "warranty").length,
     recentlyClosed: rows.filter((r) => r.isClosed && isRecentlyClosed(r, now)).length,

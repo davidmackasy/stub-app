@@ -81,3 +81,15 @@ Append-only log of feature activations.
 | Inline detail | done | Captured from, window length, timeline marker, remind / view receipt / mark resolved |
 | Mark resolved | done | `returnResolvedAt` / `warrantyResolvedAt` — moves to Closed, stops reminders, receipt preserved, reversible |
 | Empty states | done | Calm scan prompt when no protections; filtered-empty when search/tab has no matches |
+
+## Home page redesign (2026-06-30)
+
+| Piece | Status | Notes |
+|-------|--------|-------|
+| Greeting + date header | done | Time-of-day greeting, today’s date, subline |
+| Summary tiles (×4) | done | Month / all-time / receipts protected / closing this week → Protections |
+| Recent entries | done | Capped at 6, See all → History, row opens entry detail |
+| Spending by category | done | Top 5 categories with proportional bars, logged-only caption |
+| Closing soon strip | done | 1–2 urgent protections, shared `buildProtectionRows` data, links to Protections |
+| Build statement card | done | Conversion card → Export |
+| Home↔Protections links | done | `?week=1` and `?row=` query params on Protections page |

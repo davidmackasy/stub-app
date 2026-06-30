@@ -46,6 +46,14 @@ export function ProtectionsClient() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("week") === "1") setClosingThisWeek(true);
+    const row = params.get("row");
+    if (row) setExpanded({ [row]: true });
+  }, []);
+
   useReloadOnVisible(load);
 
   const stats = useMemo(() => getProtectionStats(rows), [rows]);
