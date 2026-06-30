@@ -69,3 +69,15 @@ Append-only log of feature activations.
 | Rollie extensions | done | Protection/deadline context, 3 new preset chips, API grounding for insights |
 | Protection detail page | done | `/protection/[id]` time-bar tracking, Edit dates + View receipt actions |
 | Consumable hard rule | done | No defaults for dining/gas/groceries or Wendy's-style merchants; hidden from Protections list |
+
+## Protections page redesign (2026-06-30)
+
+| Piece | Status | Notes |
+|-------|--------|-------|
+| Summary stat cards | done | Closing this week, return windows open, warranties active, recently closed — live from entries |
+| Tabs + controls | done | All active / Return / Warranty / Closed with counts; search, closing-this-week pill, sort |
+| Desktop table | done | Item, type pill, monospace dates, urgency dot + elapsed progress bar, expandable rows |
+| Mobile cards | done | Stacked 2×2 stats, horizontal tabs, card layout per item |
+| Inline detail | done | Captured from, window length, timeline marker, remind / view receipt / mark resolved |
+| Mark resolved | done | `returnResolvedAt` / `warrantyResolvedAt` — moves to Closed, stops reminders, receipt preserved, reversible |
+| Empty states | done | Calm scan prompt when no protections; filtered-empty when search/tab has no matches |

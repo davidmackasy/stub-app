@@ -19,11 +19,19 @@ function isEligibleEntry(entry: SpendEntry): boolean {
   return true;
 }
 
+function isReturnActive(entry: SpendEntry): boolean {
+  return !entry.returnResolvedAt;
+}
+
+function isWarrantyActive(entry: SpendEntry): boolean {
+  return !entry.warrantyResolvedAt;
+}
+
 export function getOpenReturnWindows(entries: SpendEntry[], now = new Date()): ProtectionListItem[] {
   const items: ProtectionListItem[] = [];
 
   for (const entry of entries) {
-    if (!isEligibleEntry(entry) || !entry.returnableUntil) continue;
+    if (!isEligibleEntry(entry) || !entry.returnableUntil || !isReturnActive(entry)) continue;
     const status = getReturnStatus(entry, now);
     if (status.status === "closed" || status.status === "none" || status.daysLeft == null) continue;
     items.push({
@@ -41,7 +49,7 @@ export function getActiveWarranties(entries: SpendEntry[], now = new Date()): Pr
   const items: ProtectionListItem[] = [];
 
   for (const entry of entries) {
-    if (!isEligibleEntry(entry) || !entry.warrantyUntil) continue;
+    if (!isEligibleEntry(entry) || !entry.warrantyUntil || !isWarrantyActive(entry)) continue;
     const status = getWarrantyStatus(entry, now);
     if (status.status === "closed" || status.status === "none" || status.daysLeft == null) continue;
     items.push({
@@ -65,9 +73,14 @@ export function getClosingSoonReturns(
 
 export function entryHasOpenProtection(entry: SpendEntry, now = new Date()): boolean {
   if (!isEligibleEntry(entry)) return false;
-  const ret = getReturnStatus(entry, now);
-  const war = getWarrantyStatus(entry, now);
-  return ret.status === "open" || ret.status === "closing_soon" || war.status === "open" || war.status === "closing_soon";
+  const ret =
+    entry.returnableUntil && isReturnActive(entry) ? getReturnStatus(entry, now) : null;
+  const war =
+    entry.warrantyUntil && isWarrantyActive(entry) ? getWarrantyStatus(entry, now) : null;
+  return (
+    (ret != null && (ret.status === "open" || ret.status === "closing_soon")) ||
+    (war != null && (war.status === "open" || war.status === "closing_soon"))
+  );
 }
 
 /** Unique entries with at least one open protection, soonest deadline first. */
@@ -77,8 +90,10 @@ export function getProtectedEntries(entries: SpendEntry[], now = new Date()): Sp
 
   for (const entry of entries) {
     if (!isEligibleEntry(entry) || seen.has(entry.id)) continue;
-    const ret = entry.returnableUntil ? getReturnStatus(entry, now) : null;
-    const war = entry.warrantyUntil ? getWarrantyStatus(entry, now) : null;
+    const ret =
+      entry.returnableUntil && isReturnActive(entry) ? getReturnStatus(entry, now) : null;
+    const war =
+      entry.warrantyUntil && isWarrantyActive(entry) ? getWarrantyStatus(entry, now) : null;
     const open =
       (ret && ret.status !== "closed" && ret.status !== "none" && ret.daysLeft != null) ||
       (war && war.status !== "closed" && war.status !== "none" && war.daysLeft != null);

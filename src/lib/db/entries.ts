@@ -1,24 +1,28 @@
 import type { Category, SpendEntry } from "@/lib/types";
 import { UNCATEGORIZED_CATEGORY } from "@/lib/types";
+import { normalizeSpendEntry } from "@/lib/normalize-entry";
 import { newId } from "@/lib/id";
 import { getDb } from "./index";
 
 export async function getAllEntries(): Promise<SpendEntry[]> {
   const db = await getDb();
   const entries = await db.getAll("entries");
-  return entries.sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
+  return entries
+    .map(normalizeSpendEntry)
+    .sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
 }
 
 export async function getEntry(id: string): Promise<SpendEntry | undefined> {
   const db = await getDb();
-  return db.get("entries", id);
+  const entry = await db.get("entries", id);
+  return entry ? normalizeSpendEntry(entry) : undefined;
 }
 
 export async function putEntry(entry: SpendEntry): Promise<void> {
   const db = await getDb();
-  await db.put("entries", entry);
+  await db.put("entries", normalizeSpendEntry(entry));
 }
 
 export async function deleteEntry(id: string): Promise<void> {

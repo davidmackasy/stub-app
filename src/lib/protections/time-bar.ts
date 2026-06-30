@@ -18,15 +18,22 @@ export type TimeBarModel = {
 };
 
 function daysSincePurchase(purchasedAt: string, now: Date): number {
-  const bought = new Date(purchasedAt.slice(0, 10) + "T12:00:00");
+  const part = purchasedAt?.slice?.(0, 10);
+  if (!part) return 0;
+  const bought = new Date(part + "T12:00:00");
+  if (Number.isNaN(bought.getTime())) return 0;
   const ms = now.getTime() - bought.getTime();
   return Math.max(0, Math.floor(ms / (1000 * 60 * 60 * 24)));
 }
 
 function totalWindowDays(purchasedAt: string, deadline: string): number {
-  const bought = new Date(purchasedAt.slice(0, 10) + "T12:00:00");
-  const end = new Date(deadline.slice(0, 10) + "T12:00:00");
-  const ms = end.getTime() - bought.getTime();
+  const start = purchasedAt?.slice?.(0, 10);
+  const end = deadline?.slice?.(0, 10);
+  if (!start || !end) return 1;
+  const bought = new Date(start + "T12:00:00");
+  const until = new Date(end + "T12:00:00");
+  if (Number.isNaN(bought.getTime()) || Number.isNaN(until.getTime())) return 1;
+  const ms = until.getTime() - bought.getTime();
   return Math.max(1, Math.ceil(ms / (1000 * 60 * 60 * 24)));
 }
 

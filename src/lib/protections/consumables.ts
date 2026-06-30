@@ -31,13 +31,16 @@ const CONSUMABLE_MERCHANT_KEYWORDS = [
   "second cup",
 ];
 
-export function isConsumablePurchase(category: string, merchant: string): boolean {
-  if (NON_RETURNABLE_CATEGORIES.has(category)) return true;
-  const m = merchant.trim().toLowerCase();
+export function isConsumablePurchase(category: string | undefined | null, merchant: string | undefined | null): boolean {
+  if (category && NON_RETURNABLE_CATEGORIES.has(category)) return true;
+  const m = (merchant ?? "").trim().toLowerCase();
   if (!m) return false;
   return CONSUMABLE_MERCHANT_KEYWORDS.some((kw) => m.includes(kw));
 }
 
-export function shouldOfferProtections(category: string, merchant: string): boolean {
+export function shouldOfferProtections(
+  category: string | undefined | null,
+  merchant: string | undefined | null
+): boolean {
   return !isConsumablePurchase(category, merchant);
 }

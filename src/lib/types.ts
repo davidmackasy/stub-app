@@ -24,6 +24,10 @@ export type SpendEntry = {
   warrantyUntil?: string | null;
   warrantyReminderEnabled?: boolean;
   warrantyReminderDaysBefore?: number | null;
+  /** ISO datetime when user marked return tracking resolved (receipt kept) */
+  returnResolvedAt?: string | null;
+  /** ISO datetime when user marked warranty tracking resolved (receipt kept) */
+  warrantyResolvedAt?: string | null;
 };
 
 export type CollectionKind = "client" | "trip" | "tax_year" | "custom";
